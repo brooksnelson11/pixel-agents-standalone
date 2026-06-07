@@ -294,7 +294,7 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
         </div>
 
         {/* ===== Minutes ===== */}
-        <aside style={{ width: 340, flexShrink: 0, background: '#f5f3ec', borderLeft: '1px solid #000', display: 'flex', flexDirection: 'column' }}>
+        <aside style={{ width: 380, flexShrink: 0, background: '#faf8f2', borderLeft: '1px solid #000', display: 'flex', flexDirection: 'column' }}>
           <div style={{ padding: '10px 14px', borderBottom: '1px solid #ddd8c8', background: '#eceadd', fontWeight: 800, color: '#3a3526', fontSize: 13, letterSpacing: .4 }}>📝 MINUTES <span style={{ fontWeight: 500, color: '#8a8268' }}>· kept by Otto</span></div>
           <div ref={logRef} style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             {history.length === 0 && <div style={{ color: '#9a927a', fontSize: 13, fontStyle: 'italic' }}>Minutes will appear here as the meeting unfolds…</div>}
@@ -308,19 +308,19 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
                     {sprite !== undefined
                       ? <Face sprite={sprite} size={22} />
                       : <div style={{ width: 23, height: 24, borderRadius: 7, background: '#1f4d8a', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>YOU</div>}
-                    <div style={{ fontSize: 12.5, fontWeight: 800, color: nameColor }}>{t.name}{t.role ? <span style={{ fontWeight: 500, color: '#8a8268' }}> · {t.role}</span> : ''}</div>
+                    <div style={{ fontSize: 14, fontWeight: 800, color: nameColor }}>{t.name}{t.role ? <span style={{ fontWeight: 500, color: '#857c64' }}> · {t.role}</span> : ''}</div>
                   </div>
                   {t.kind === 'bullets'
                     ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         {t.text.split('\n').filter((l) => l.trim().startsWith('-')).map((l, j) => (
                           <div key={j} onClick={() => clickBullet(l.replace(/^[-\s]+/, ''))} title="Click → the team debates this"
-                            style={{ cursor: 'pointer', background: '#fff7e0', border: '1px solid #d8b65a', color: '#5a4410', borderRadius: 8, padding: '8px 11px', fontSize: 13.5, lineHeight: 1.45, fontWeight: 500, transition: 'background .15s' }}
+                            style={{ cursor: 'pointer', background: '#fff7e0', border: '1px solid #d8b65a', color: '#4a3608', borderRadius: 8, padding: '9px 12px', fontSize: 15, lineHeight: 1.5, fontWeight: 500, transition: 'background .15s' }}
                             onMouseEnter={(e) => (e.currentTarget.style.background = '#ffefc2')} onMouseLeave={(e) => (e.currentTarget.style.background = '#fff7e0')}>
                             💡 {l.replace(/^[-\s]+/, '')}
                           </div>
                         ))}
                       </div>
-                    : <div style={{ background: isYou ? '#dbe7f7' : '#fff', border: '1px solid #e1dccb', borderRadius: 10, padding: '9px 12px', color: '#1c1e26', fontSize: 14, lineHeight: 1.5 }}>{t.text}</div>}
+                    : <div style={{ background: isYou ? '#dbe7f7' : '#ffffff', border: '1px solid #ded8c6', borderRadius: 10, padding: '11px 13px', color: '#13151b', fontSize: 15.5, lineHeight: 1.62, fontWeight: 450 }}>{t.text}</div>}
                 </div>
               )
             })}
