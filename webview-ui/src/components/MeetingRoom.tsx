@@ -8,7 +8,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { MEETING_ROSTER } from './MeetingModal.js'
 
-interface Turn { speaker: string; name: string; role: string; text: string; kind: string; to?: string[] }
+interface Turn { speaker: string; name: string; role: string; text: string; kind: string; to?: string[]; ts?: string }
 const META = Object.fromEntries(MEETING_ROSTER.map((a) => [a.key, a]))
 
 const KEYFRAMES = `
@@ -55,6 +55,8 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
   const [input, setInput] = useState('')
   const [saving, setSaving] = useState<'saving' | 'saved' | null>(null)  // End-of-meeting "saving minutes…" overlay
   const endedRef = useRef(false)   // minimized (left the room) is owned by App now
+  const serverMidRef = useRef<string | null>(null)   // set once the meeting is handed to the server to finish
+  const [handedOff, setHandedOff] = useState(false)
   const [savedTitle, setSavedTitle] = useState('')
   const [savedEmailed, setSavedEmailed] = useState(false)
   const [emailFlag, setEmailFlag] = useState(false)      // ⭐ mark this meeting important → email me
@@ -80,8 +82,9 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
         body: JSON.stringify({ agenda: agenda || "today's priorities", attendees: present, history: histRef.current, ...extra }),
       })
       const d = await r.json()
-      if (d.turns) setHistory((h) => [...h, ...d.turns])
-      else if (d.turn) setHistory((h) => [...h, d.turn])
+      const ts = new Date().toLocaleTimeString('en-US', { hour12: false })
+      if (d.turns) setHistory((h) => [...h, ...d.turns.map((x: Turn) => ({ ...x, ts }))])
+      else if (d.turn) setHistory((h) => [...h, { ...d.turn, ts }])
       if (d.done) { setDone(true); setRunning(false) }
     } catch { setRunning(false) }
     setBusy(false)
@@ -102,12 +105,55 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
     return null
   }, [present])
 
-  // Auto-run loop (floor mode): keep stepping while running, not busy, not done.
+  // Auto-run loop (floor mode): keep stepping while running, not busy, not done — UNLESS the server
+  // has taken over (handed off), in which case the server drives it and we just poll.
   useEffect(() => {
-    if (!started || !running || busy || done) return
+    if (!started || !running || busy || done || serverMidRef.current) return
     const t = setTimeout(() => { setNextUp(predictNext()); step() }, 650)
     return () => clearTimeout(t)
   }, [started, running, busy, done, history, step, predictNext])
+
+  // Hand the meeting to the SERVER so it keeps running when Brooks leaves / backgrounds the tab,
+  // finishes on its own, then walks the team home. The browser loop pauses when hidden; the server doesn't.
+  const handOff = useCallback(async () => {
+    if (serverMidRef.current || endedRef.current) return
+    setRunning(false)
+    const h = histRef.current
+    const orders = h.filter((x) => x.speaker === 'brooks' && x.to && x.to.length).map((x) => ({ agents: x.to, text: x.text }))
+    try {
+      const r = await fetch('/api/meeting_auto', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agenda: agenda || "today's priorities", attendees: present, history: h, orders, email: emailFlag }),
+      })
+      const d = await r.json()
+      if (d.ok && d.mid) { serverMidRef.current = d.mid; setHandedOff(true) }
+    } catch { /* fall back to client loop */ }
+  }, [agenda, present, emailFlag])
+
+  // Once handed off: poll the server transcript; when it ends, the server has already saved minutes +
+  // flagged Otto, so we just sync the final transcript and send everyone home.
+  useEffect(() => {
+    if (!handedOff || !serverMidRef.current) return
+    let stop = false
+    const poll = async () => {
+      if (stop) return
+      try {
+        const d = await (await fetch('/api/meeting_run/' + serverMidRef.current)).json()
+        if (Array.isArray(d.turns)) setHistory(d.turns)
+        if (d.status === 'ended') { endedRef.current = true; setDone(true); onClose(); return }
+      } catch { /* keep polling */ }
+      if (!stop) setTimeout(poll, 2500)
+    }
+    poll()
+    return () => { stop = true }
+  }, [handedOff, onClose])
+
+  // Switching browser tabs hides the page → the client loop would pause. Hand off to the server instead.
+  useEffect(() => {
+    const onVis = () => { if (document.hidden && started && mode === 'floor' && !done && !serverMidRef.current) handOff() }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [started, mode, done, handOff])
 
   // Drain the message queue one at a time as turns finish (send any time; multi-target).
   useEffect(() => {
@@ -142,12 +188,14 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
   // (App walks the CEO back to his couch and shows the office; the agents stay seated here.)
   const leave = () => {
     if (!started) begin('floor')
-    else { setMode('floor'); setRunning(true) }
+    else setMode('floor')
+    handOff()       // server finishes the meeting on its own while Brooks is away
     onLeave()
   }
   // Quietly wrap up once they're done discussing (no overlay) → saves minutes, dispatches orders, walks them home.
   const quietEnd = () => {
     if (endedRef.current) return
+    if (serverMidRef.current) { endedRef.current = true; onClose(); return }  // server already finalized
     endedRef.current = true
     const h = histRef.current
     if (h.some((x) => x.speaker !== 'brooks')) {
@@ -163,6 +211,10 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
   // End the meeting: save Otto's minutes (title + summary + next steps → wiki, logs, Kanban for orders), then close.
   const endAndSave = async () => {
     if (saving) return
+    if (serverMidRef.current) {   // server owns it — tell it to wrap up now, then close
+      fetch('/api/meeting_stop/' + serverMidRef.current, { method: 'POST' }).catch(() => {})
+      endedRef.current = true; onClose(); return
+    }
     const h = histRef.current
     if (!h.some((x) => x.speaker !== 'brooks')) { onClose(); return }  // nothing happened → just leave
     const orders = h.filter((x) => x.speaker === 'brooks' && x.to && x.to.length).map((x) => ({ agents: x.to, text: x.text }))
@@ -310,6 +362,7 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
                       ? <Face sprite={sprite} size={22} />
                       : <div style={{ width: 23, height: 24, borderRadius: 7, background: '#1f4d8a', color: '#fff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>YOU</div>}
                     <div style={{ fontSize: 14, fontWeight: 800, color: nameColor }}>{t.name}{t.role ? <span style={{ fontWeight: 500, color: '#857c64' }}> · {t.role}</span> : ''}</div>
+                    {t.ts && <div style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, color: '#a59a7d', fontVariantNumeric: 'tabular-nums' }}>{t.ts}</div>}
                   </div>
                   {t.kind === 'bullets'
                     ? <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
