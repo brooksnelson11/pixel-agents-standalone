@@ -11,6 +11,7 @@ interface AgentLabelsProps {
   zoom: number
   panRef: React.RefObject<{ x: number; y: number }>
   subagentCharacters: SubagentCharacter[]
+  agentFlags?: Record<number, 'working' | 'needsyou'>  // yellow = working a task · red = done / needs you
 }
 
 export function AgentLabels({
@@ -21,6 +22,7 @@ export function AgentLabels({
   zoom,
   panRef,
   subagentCharacters,
+  agentFlags,
 }: AgentLabelsProps) {
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -67,6 +69,8 @@ export function AgentLabels({
         const sittingOffset = ch.state === CharacterState.TYPE ? 6 : 0
         const screenX = (deviceOffsetX + ch.x * zoom) / dpr
         const screenY = (deviceOffsetY + (ch.y + sittingOffset - 24) * zoom) / dpr
+        const centerY = (deviceOffsetY + (ch.y + sittingOffset - 12) * zoom) / dpr
+        const flag = agentFlags?.[id]   // 'working' (yellow) | 'needsyou' (red + ! bubble)
 
         const status = agentStatuses[id]
         const isWaiting = status === 'waiting'
@@ -81,10 +85,28 @@ export function AgentLabels({
         }
 
         const labelText = subLabelMap.get(id) || ch.folderName || `Agent #${id}`
+        const ringColor = flag === 'needsyou' ? '#ef4444' : flag === 'working' ? '#eab308' : null
 
         return (
+          <div key={id}>
+          {ringColor && (
+            <div className="pixel-agents-pulse" style={{
+              position: 'absolute', left: screenX, top: centerY, transform: 'translate(-50%,-50%)',
+              width: 22 * zoom / dpr, height: 28 * zoom / dpr, borderRadius: '50%',
+              border: `2px solid ${ringColor}`,
+              boxShadow: `0 0 ${flag === 'needsyou' ? 16 : 11}px ${flag === 'needsyou' ? 'rgba(239,68,68,.75)' : 'rgba(234,179,8,.6)'}`,
+              pointerEvents: 'none', zIndex: 39,
+            }} />
+          )}
+          {flag === 'needsyou' && (
+            <div className="pixel-agents-pulse" style={{
+              position: 'absolute', left: screenX, top: screenY - 34, transform: 'translateX(-50%)',
+              minWidth: 20, height: 20, padding: '0 4px', background: '#ef4444', color: '#fff',
+              fontWeight: 800, fontSize: 14, lineHeight: '20px', textAlign: 'center', borderRadius: 10,
+              boxShadow: '0 2px 6px rgba(0,0,0,.5)', zIndex: 41, pointerEvents: 'none',
+            }}>!</div>
+          )}
           <div
-            key={id}
             style={{
               position: 'absolute',
               left: screenX,
@@ -125,6 +147,7 @@ export function AgentLabels({
             >
               {labelText}
             </span>
+          </div>
           </div>
         )
       })}

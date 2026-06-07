@@ -17,6 +17,7 @@ import { DebugView } from './components/DebugView.js'
 import { ObjectPanel } from './components/ObjectPanel.js'
 import { MeetingModal } from './components/MeetingModal.js'
 import { MeetingRoom } from './components/MeetingRoom.js'
+import { AgentStatusOverlay } from './components/AgentStatusOverlay.js'
 import { useEffect } from 'react'
 
 // Game state lives outside React — updated imperatively by message handlers
@@ -131,6 +132,7 @@ function App() {
   const [openObj, setOpenObj] = useState<string | null>(null)
   const [meetingOpen, setMeetingOpen] = useState(false)
   const [meetingRoomKeys, setMeetingRoomKeys] = useState<string[] | null>(null)
+  const [agentFlags, setAgentFlags] = useState<Record<number, 'working' | 'needsyou'>>({})  // office highlights
   const personaMapRef = useRef<Record<number, string>>({})
   const deskSeatRef = useRef<Record<number, string>>({})   // agent id → its home desk seat, to walk back after a meeting
   const personasInjectedRef = useRef(false)
@@ -171,6 +173,33 @@ function App() {
     const ceo = os.characters.get(2000)
     if (ceo) ceo.stationary = true
     personaMapRef.current[2000] = 'brooks'   // click the CEO → his CEO page
+  }, [layoutReady])
+
+  // Poll the office highlight state: yellow = working a task, red = done / needs you.
+  useEffect(() => {
+    if (!layoutReady) return
+    let alive = true
+    const poll = async () => {
+      try {
+        const keyToId: Record<string, number> = {}
+        for (const [id, k] of Object.entries(personaMapRef.current)) keyToId[k] = Number(id)
+        const [att, ts] = await Promise.all([
+          fetch('/api/attention').then((r) => r.json()).catch(() => ({})),
+          fetch('/api/team_status').then((r) => r.json()).catch(() => ({})),
+        ])
+        const flags: Record<number, 'working' | 'needsyou'> = {}
+        for (const w of (ts.working || [])) {
+          const k = String(w.who || '').split(' ')[0].toLowerCase()
+          if (keyToId[k] != null) flags[keyToId[k]] = 'working'
+        }
+        for (const k of Object.keys(att.flags || {})) {
+          if ((att.flags[k] || []).length && keyToId[k] != null) flags[keyToId[k]] = 'needsyou'  // red wins
+        }
+        if (alive) setAgentFlags(flags)
+      } catch { /* ignore */ }
+    }
+    poll(); const iv = setInterval(poll, 8000)
+    return () => { alive = false; clearInterval(iv) }
   }, [layoutReady])
 
   const handleToggleDebugMode = useCallback(() => setIsDebugMode((prev) => !prev), [])
@@ -338,6 +367,8 @@ function App() {
         onZoomChange={editor.handleZoomChange}
         panRef={editor.panRef}
       />
+
+      <AgentStatusOverlay officeState={officeState} containerRef={containerRef} zoom={editor.zoom} panRef={editor.panRef} agentFlags={agentFlags} />
 
       <ZoomControls zoom={editor.zoom} onZoomChange={editor.handleZoomChange} />
 

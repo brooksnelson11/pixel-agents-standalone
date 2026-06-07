@@ -54,6 +54,8 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
   const [done, setDone] = useState(false)
   const [input, setInput] = useState('')
   const [saving, setSaving] = useState<'saving' | 'saved' | null>(null)  // End-of-meeting "saving minutes…" overlay
+  const [minimized, setMinimized] = useState(false)   // left the room; team keeps meeting in the background
+  const endedRef = useRef(false)
   const [savedTitle, setSavedTitle] = useState('')
   const [savedEmailed, setSavedEmailed] = useState(false)
   const [emailFlag, setEmailFlag] = useState(false)      // ⭐ mark this meeting important → email me
@@ -137,6 +139,27 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
   }
   const clickBullet = (b: string) => { if (busy) return; setRunning(false); setDone(false); setNextUp(present.filter((k) => k !== 'improver' && k !== 'brooks')[0] || null); step({ bullet: b }) }
 
+  // Leave the room: the team keeps meeting on their own, finishes, then walks back to their desks.
+  const leave = () => {
+    if (!started) begin('floor')
+    else { setMode('floor'); setRunning(true) }
+    setMinimized(true)
+  }
+  // Quietly wrap up once they're done discussing (no overlay) → saves minutes, dispatches orders, walks them home.
+  const quietEnd = () => {
+    if (endedRef.current) return
+    endedRef.current = true
+    const h = histRef.current
+    if (h.some((x) => x.speaker !== 'brooks')) {
+      const orders = h.filter((x) => x.speaker === 'brooks' && x.to && x.to.length).map((x) => ({ agents: x.to, text: x.text }))
+      fetch('/api/meeting_end', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agenda: agenda || "today's priorities", attendees: present, history: h, orders, email: emailFlag }) }).catch(() => {})
+    }
+    onClose()  // walks everyone back to their desks
+  }
+  // While backgrounded: when the team finishes discussing, auto-wrap and send them home.
+  useEffect(() => { if (minimized && done && !endedRef.current) quietEnd() }, [minimized, done])
+
   // End the meeting: save Otto's minutes (title + summary + next steps → wiki, logs, Kanban for orders), then close.
   const endAndSave = async () => {
     if (saving) return
@@ -153,6 +176,19 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
     } catch { /* still close */ }
     setSaving('saved')
     setTimeout(onClose, 1400)
+  }
+
+  // Backgrounded: small pill in the corner; the office is visible behind it.
+  if (minimized) {
+    return (
+      <div onClick={() => setMinimized(false)} title="Rejoin the meeting"
+        style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 95, background: '#11141d', border: '1px solid #2a2f3d',
+          borderRadius: 12, padding: '10px 14px', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,0,0,.55)',
+          color: '#e7e7ea', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'system-ui, sans-serif' }}>
+        <span className="pixel-agents-pulse" style={{ width: 8, height: 8, borderRadius: '50%', background: done ? '#f5d142' : '#34d399' }} />
+        🗣 {done ? 'Wrapping up — they’re heading back…' : 'Team is meeting…'} <span style={{ color: '#9aa0ad' }}>tap to rejoin</span>
+      </div>
+    )
   }
 
   return (
@@ -173,6 +209,7 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
             : <button onClick={() => { setNextUp(predictNext()); step() }} disabled={busy} style={btn('#1d2942', '#cfe0ff', !busy)}>{busy ? '…' : '⤵ Next speaker'}</button>)}
           {started && <button onClick={() => setEmailFlag((f) => !f)} title="Mark important → email me the minutes + deliverables once the team finishes"
             style={btn(emailFlag ? '#3a2f12' : '#1c1f29', emailFlag ? '#f5d142' : '#cfd2da')}>{emailFlag ? '★ Will email' : '☆ Email me'}</button>}
+          <button onClick={leave} title="Leave — the team keeps meeting, finishes, then walks back to their desks" style={btn('#16231a', '#a7f3c8')}>⮌ Leave (they keep going)</button>
           <button onClick={endAndSave} disabled={!!saving} style={btn('#2a1416', '#f3b1b1', !saving)}>{saving ? 'Saving…' : '✕ End meeting'}</button>
         </div>
       </div>
