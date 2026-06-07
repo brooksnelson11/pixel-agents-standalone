@@ -17,3 +17,8 @@ sd-office/
 pixel-agents-current.png
 *.HEIC
 *.MOV
+
+# build/run artifacts (not source)
+*.bak*
+deploy.log
+office_preview.png
