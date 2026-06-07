@@ -132,6 +132,7 @@ function App() {
   const [openObj, setOpenObj] = useState<string | null>(null)
   const [meetingOpen, setMeetingOpen] = useState(false)
   const [meetingRoomKeys, setMeetingRoomKeys] = useState<string[] | null>(null)
+  const [meetingMinimized, setMeetingMinimized] = useState(false)   // left the room; team keeps meeting
   const [agentFlags, setAgentFlags] = useState<Record<number, 'working' | 'needsyou'>>({})  // office highlights
   const personaMapRef = useRef<Record<number, string>>({})
   const deskSeatRef = useRef<Record<number, string>>({})   // agent id → its home desk seat, to walk back after a meeting
@@ -240,14 +241,43 @@ function App() {
 
   // Object clicks: the TV opens YouTube in a new tab (YouTube blocks iframe embedding);
   // everything else opens its in-office panel.
+  // Leave: CEO walks back to his couch; the agents STAY seated and keep meeting in the background.
+  const leaveMeeting = useCallback(() => {
+    setMeetingMinimized(true)
+    const os = getOfficeState()
+    const ceo = os.characters.get(2000)
+    const couch = deskSeatRef.current[2000]
+    if (ceo) ceo.stationary = false
+    if (couch) { const s = os.seats.get(couch); if (s) s.assigned = false; os.reassignSeat(2000, couch) }
+    const pin = (n: number) => {
+      const c = os.characters.get(2000); if (!c) return
+      const s = c.seatId ? os.seats.get(c.seatId) : null
+      const arr = c.path.length === 0 && s && c.tileCol === s.seatCol && c.tileRow === s.seatRow
+      if (arr || n <= 0) { c.stationary = true; return }
+      setTimeout(() => pin(n - 1), 400)
+    }
+    setTimeout(() => pin(20), 600)
+  }, [])
+
+  // Rejoin: CEO walks back to the head of the table; the first-person meeting view re-opens.
+  const rejoinMeeting = useCallback(() => {
+    setMeetingMinimized(false)
+    const os = getOfficeState()
+    const ceo = os.characters.get(2000)
+    const head = Array.from(os.seats.entries()).find(([, s]) => s.seatCol === 30 && s.seatRow === 15)
+    if (ceo) ceo.stationary = false
+    if (head) { const s = os.seats.get(head[0]); if (s) s.assigned = false; os.reassignSeat(2000, head[0]) }
+  }, [])
+
   const handleObjectClick = useCallback((objId: string) => {
     if (objId === 'obj:tv') { window.open('https://www.youtube.com', '_blank', 'noopener,noreferrer'); return }
     if (objId === 'obj:mountjoy') { window.open('https://open.spotify.com/search/Mt.%20Joy', '_blank', 'noopener,noreferrer'); return }
     if (objId === 'obj:bears') { window.open('https://www.youtube.com/watch?v=2tZg3TvCv2A', '_blank', 'noopener,noreferrer'); return }
     if (objId === 'obj:cal') { window.open('https://registrar.utk.edu/calendar/academic-calendars/', '_blank', 'noopener,noreferrer'); return }
-    if (objId === 'obj:callmeeting') { setMeetingOpen(true); return }
+    // Red button: rejoin an in-progress meeting if there is one, else open the attendee picker.
+    if (objId === 'obj:callmeeting') { if (meetingRoomKeys) rejoinMeeting(); else setMeetingOpen(true); return }
     setOpenObj(objId)
-  }, [])
+  }, [meetingRoomKeys, rejoinMeeting])
 
   // Drag an agent onto an object → they WALK to a tile beside it, then it actually does something:
   // opens that station's panel (markets, kanban, trackers, another agent's desk, etc.).
@@ -289,6 +319,7 @@ function App() {
   // End Meeting: close the first-person view and send everyone back to their own desk.
   const endMeeting = useCallback(() => {
     setMeetingRoomKeys(null)
+    setMeetingMinimized(false)
     const os = getOfficeState()
     // Free the war-room chairs so the home-desk reassignment isn't blocked.
     Array.from(os.seats.values()).forEach((s) => {
@@ -460,7 +491,7 @@ function App() {
 
       {openObj && <ObjectPanel objId={openObj} onClose={() => setOpenObj(null)} />}
       {meetingOpen && <MeetingModal onClose={() => setMeetingOpen(false)} onStart={startMeeting} />}
-      {meetingRoomKeys && <MeetingRoom attendees={meetingRoomKeys} onClose={endMeeting} />}
+      {meetingRoomKeys && <MeetingRoom attendees={meetingRoomKeys} onClose={endMeeting} minimized={meetingMinimized} onLeave={leaveMeeting} onRejoin={rejoinMeeting} />}
 
       {isDebugMode && (
         <DebugView

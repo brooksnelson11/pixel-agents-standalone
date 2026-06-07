@@ -44,7 +44,7 @@ const Dots = () => (
   </span>
 )
 
-export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClose: () => void }) {
+export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }: { attendees: string[]; onClose: () => void; minimized: boolean; onLeave: () => void; onRejoin: () => void }) {
   const [started, setStarted] = useState(false)
   const [agenda, setAgenda] = useState('')
   const [mode, setMode] = useState<'floor' | 'steer'>('floor')
@@ -54,8 +54,7 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
   const [done, setDone] = useState(false)
   const [input, setInput] = useState('')
   const [saving, setSaving] = useState<'saving' | 'saved' | null>(null)  // End-of-meeting "saving minutes…" overlay
-  const [minimized, setMinimized] = useState(false)   // left the room; team keeps meeting in the background
-  const endedRef = useRef(false)
+  const endedRef = useRef(false)   // minimized (left the room) is owned by App now
   const [savedTitle, setSavedTitle] = useState('')
   const [savedEmailed, setSavedEmailed] = useState(false)
   const [emailFlag, setEmailFlag] = useState(false)      // ⭐ mark this meeting important → email me
@@ -140,10 +139,11 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
   const clickBullet = (b: string) => { if (busy) return; setRunning(false); setDone(false); setNextUp(present.filter((k) => k !== 'improver' && k !== 'brooks')[0] || null); step({ bullet: b }) }
 
   // Leave the room: the team keeps meeting on their own, finishes, then walks back to their desks.
+  // (App walks the CEO back to his couch and shows the office; the agents stay seated here.)
   const leave = () => {
     if (!started) begin('floor')
     else { setMode('floor'); setRunning(true) }
-    setMinimized(true)
+    onLeave()
   }
   // Quietly wrap up once they're done discussing (no overlay) → saves minutes, dispatches orders, walks them home.
   const quietEnd = () => {
@@ -181,7 +181,7 @@ export function MeetingRoom({ attendees, onClose }: { attendees: string[]; onClo
   // Backgrounded: small pill in the corner; the office is visible behind it.
   if (minimized) {
     return (
-      <div onClick={() => setMinimized(false)} title="Rejoin the meeting"
+      <div onClick={onRejoin} title="Rejoin the meeting"
         style={{ position: 'absolute', bottom: 16, right: 16, zIndex: 95, background: '#11141d', border: '1px solid #2a2f3d',
           borderRadius: 12, padding: '10px 14px', cursor: 'pointer', boxShadow: '0 8px 24px rgba(0,0,0,.55)',
           color: '#e7e7ea', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'system-ui, sans-serif' }}>
