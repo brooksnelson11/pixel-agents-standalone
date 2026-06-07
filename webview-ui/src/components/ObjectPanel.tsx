@@ -17,6 +17,7 @@ export const OBJECTS: Record<string, ObjDef> = {
   'obj:kanban':   { title: '📋 Kanban Board', url: () => `${host()}:8091/kanban`,    accent: '#6366f1' },
   'obj:meetings': { title: '🗓 Meeting Log',   url: () => `${host()}:8080/#meetings`, accent: '#eab308' },
   'obj:agentmeetings': { title: '🤖 Agent Meetings', url: () => `${host()}:8080/agentmeetings.html`, accent: '#e2362b' },
+  'obj:ops':      { title: '🖥 Server Room', url: () => `${host()}:8080/ops.html`, accent: '#34d399' },
   'obj:terminal': { title: '🖥 Terminal',      url: () => `${host()}:8682/`,          accent: '#22c55e' },
   'obj:voice':    { title: '🎙 Voice',         url: () => `${host()}:8080/voice.html`, accent: '#ec4899' },
   'obj:memory':   { title: '📚 Memory / Library', url: () => `${host()}:8080/#wiki`,  accent: '#14b8a6' },

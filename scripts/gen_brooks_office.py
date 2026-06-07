@@ -189,6 +189,7 @@ place('plant', 29, 12)                                 # a little greenery, bott
 # Main-floor stations
 place('pc', 1, 16, 'obj:terminal')        # terminal kiosk tucked against the left wall (was mid-room)
 place('bookshelf', 1, 13, 'obj:memory')   # library, flush to the left wall
+place('pc', 1, 18, 'obj:ops')             # 🖥 Server Room — live VPS health
 place('plant', 22, 10); place('plant', 22, 16); place('cooler', 22, 18); place('lamp', 12, 16)
 
 # WAR ROOM: conference table + chairs + board + greenery
@@ -236,6 +237,7 @@ center_label("WAR ROOM", 25, 34, 12.82, 2, "#ef4444")   # nudged up onto the wal
 # Station tags — small, centered directly above their object
 label_above("TERMINAL", 1, 1, 15.05, "#86efac")    # above the kiosk pc at (1,16)
 label_above("LIBRARY",  1, 1, 12.0, "#5eead4")     # above the memory bookshelf at (1,13)
+label_above("SERVER",   1, 1, 17.05, "#6ee7b7")    # above the ops kiosk at (1,18)
 # (Agent names are baked into the nameplate sprites — no floating labels needed.)
 center_label("CEO", 30, 34, 7.82, 2, "#f5c542")     # shifted right, clear of the studio doorway (col 29)
 
