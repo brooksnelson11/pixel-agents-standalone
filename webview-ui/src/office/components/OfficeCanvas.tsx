@@ -10,10 +10,13 @@ import { getCatalogEntry, isRotatable } from '../layout/furnitureCatalog.js'
 import { canPlaceFurniture, getWallPlacementRow } from '../editor/editorActions.js'
 import { vscode } from '../../vscodeApi.js'
 import { unlockAudio } from '../../notificationSound.js'
+import { drawText } from '../pixelFont.js'
 
 interface OfficeCanvasProps {
   officeState: OfficeState
   onClick: (agentId: number) => void
+  onObjectClick?: (objId: string) => void
+  onAgentDrop?: (agentId: number, objId: string | null, col: number, row: number) => void
   isEditMode: boolean
   editorState: EditorState
   onEditorTileAction: (col: number, row: number) => void
@@ -28,13 +31,28 @@ interface OfficeCanvasProps {
   panRef: React.MutableRefObject<{ x: number; y: number }>
 }
 
-export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, onEditorTileAction, onEditorEraseAction, onEditorSelectionChange, onDeleteSelected, onRotateSelected, onDragMove, editorTick: _editorTick, zoom, onZoomChange, panRef }: OfficeCanvasProps) {
+export function OfficeCanvas({ officeState, onClick, onObjectClick, onAgentDrop, isEditMode, editorState, onEditorTileAction, onEditorEraseAction, onEditorSelectionChange, onDeleteSelected, onRotateSelected, onDragMove, editorTick: _editorTick, zoom, onZoomChange, panRef }: OfficeCanvasProps) {
+  // Find an interactive object (furniture with uid "obj:*") at a tile, if any.
+  const interactiveObjAt = useCallback((col: number, row: number): string | null => {
+    const layout = officeState.getLayout()
+    for (const f of layout.furniture) {
+      if (!f.uid.startsWith('obj:')) continue
+      const entry = getCatalogEntry(f.type)
+      if (!entry) continue
+      if (col >= f.col && col < f.col + entry.footprintW && row >= f.row && row < f.row + entry.footprintH) {
+        return f.uid
+      }
+    }
+    return null
+  }, [officeState])
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const offsetRef = useRef({ x: 0, y: 0 })
   // Middle-mouse pan state (imperative, no re-renders)
   const isPanningRef = useRef(false)
   const panStartRef = useRef({ mouseX: 0, mouseY: 0, panX: 0, panY: 0 })
+  const agentDragRef = useRef<{ id: number; sx: number; sy: number; moved: boolean } | null>(null)  // dragging an agent to a tile
+  const suppressClickRef = useRef(false)  // swallow the click that fires right after a drag-drop
   // Delete/rotate button bounds (updated each frame by renderer)
   const deleteButtonBoundsRef = useRef<DeleteButtonBounds | null>(null)
   const rotateButtonBoundsRef = useRef<RotateButtonBounds | null>(null)
@@ -221,6 +239,21 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         )
         offsetRef.current = { x: offsetX, y: offsetY }
 
+        // Pixel-text signage (room names, KANBAN, etc.) painted on top of the scene
+        const labels = officeState.getLayout().labels
+        if (labels) {
+          for (const lb of labels) {
+            drawText(
+              ctx,
+              lb.text,
+              lb.col * TILE_SIZE * zoom + offsetX,
+              lb.row * TILE_SIZE * zoom + offsetY,
+              lb.px * zoom,
+              lb.color,
+            )
+          }
+        }
+
         // Store delete/rotate button bounds for hit-testing
         deleteButtonBoundsRef.current = editorRender?.deleteButtonBounds ?? null
         rotateButtonBoundsRef.current = editorRender?.rotateButtonBounds ?? null
@@ -368,6 +401,15 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         return
       }
 
+      // Agent drag in progress (non-edit): once past a small threshold, highlight target tile + grab cursor.
+      if (agentDragRef.current) {
+        const dx = e.clientX - agentDragRef.current.sx, dy = e.clientY - agentDragRef.current.sy
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) agentDragRef.current.moved = true
+        officeState.hoveredTile = screenToTile(e.clientX, e.clientY)
+        const c = canvasRef.current
+        if (c && agentDragRef.current.moved) { c.style.cursor = 'grabbing'; return }
+      }
+
       const pos = screenToWorld(e.clientX, e.clientY)
       if (!pos) return
       const hitId = officeState.getCharacterAt(pos.worldX, pos.worldY)
@@ -377,6 +419,8 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
       if (canvas) {
         let cursor = 'default'
         if (hitId !== null) {
+          cursor = 'pointer'
+        } else if (tile && interactiveObjAt(tile.col, tile.row)) {
           cursor = 'pointer'
         } else if (officeState.selectedAgentId !== null && tile) {
           // Check if hovering over a clickable seat (available or own)
@@ -395,7 +439,7 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
       }
       officeState.hoveredAgentId = hitId
     },
-    [officeState, screenToWorld, screenToTile, isEditMode, editorState, onEditorTileAction, onEditorEraseAction, panRef, hitTestDeleteButton, hitTestRotateButton, clampPan],
+    [officeState, screenToWorld, screenToTile, isEditMode, editorState, onEditorTileAction, onEditorEraseAction, panRef, hitTestDeleteButton, hitTestRotateButton, clampPan, interactiveObjAt],
   )
 
   const handleMouseDown = useCallback(
@@ -431,7 +475,20 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         return
       }
 
-      if (!isEditMode) return
+      if (!isEditMode) {
+        // Left-press on an agent begins a drag (resolved on mouse-up): drop them on a tile/seat/object.
+        if (e.button === 0) {
+          const pos = screenToWorld(e.clientX, e.clientY)
+          if (pos) {
+            const hit = officeState.getCharacterAt(pos.worldX, pos.worldY)
+            if (hit !== null) {
+              const ch = officeState.characters.get(hit)
+              if (ch && !ch.isSubagent && !ch.stationary) agentDragRef.current = { id: hit, sx: e.clientX, sy: e.clientY, moved: false }
+            }
+          }
+        }
+        return
+      }
 
       // Check rotate/delete button hit first
       const pos = screenToWorld(e.clientX, e.clientY)
@@ -499,6 +556,29 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         return
       }
 
+      // Agent drag drop (non-edit): send them to the dropped tile/seat/object and do something useful.
+      if (agentDragRef.current) {
+        const drag = agentDragRef.current; agentDragRef.current = null
+        const canvas = canvasRef.current; if (canvas) canvas.style.cursor = 'default'
+        officeState.hoveredTile = null
+        if (drag.moved && !isEditMode) {
+          suppressClickRef.current = true   // don't let the trailing click re-select/deselect
+          const tile = screenToTile(e.clientX, e.clientY)
+          if (tile) {
+            const objId = interactiveObjAt(tile.col, tile.row)
+            const seatId = officeState.getSeatAtTile(tile.col, tile.row)
+            if (objId && onAgentDrop) onAgentDrop(drag.id, objId, tile.col, tile.row)
+            else if (seatId) {
+              const seat = officeState.seats.get(seatId)
+              if (seat && !seat.assigned) officeState.reassignSeat(drag.id, seatId)
+              else officeState.walkToTile(drag.id, tile.col, tile.row)
+            } else officeState.walkToTile(drag.id, tile.col, tile.row)
+          }
+          return
+        }
+        // tiny move → treat as a normal click; fall through
+      }
+
       // Handle drag-to-move completion
       if (editorState.dragUid) {
         if (editorState.isDragMoving) {
@@ -537,14 +617,22 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
       editorState.isDragging = false
       editorState.wallDragAdding = null
     },
-    [editorState, isEditMode, officeState, onDragMove, onEditorSelectionChange],
+    [editorState, isEditMode, officeState, onDragMove, onEditorSelectionChange, screenToTile, interactiveObjAt, onAgentDrop],
   )
 
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
+      if (suppressClickRef.current) { suppressClickRef.current = false; return } // swallow click after a drag-drop
       if (isEditMode) return // handled by mouseDown/mouseUp
       const pos = screenToWorld(e.clientX, e.clientY)
       if (!pos) return
+
+      // Interactive object (whiteboard→kanban, etc.) takes priority over agent/seat clicks
+      const objTile = screenToTile(e.clientX, e.clientY)
+      if (objTile && onObjectClick) {
+        const objId = interactiveObjAt(objTile.col, objTile.row)
+        if (objId) { onObjectClick(objId); return }
+      }
 
       const hitId = officeState.getCharacterAt(pos.worldX, pos.worldY)
       if (hitId !== null) {
@@ -602,7 +690,7 @@ export function OfficeCanvas({ officeState, onClick, isEditMode, editorState, on
         officeState.cameraFollowId = null
       }
     },
-    [officeState, onClick, screenToWorld, screenToTile, isEditMode],
+    [officeState, onClick, onObjectClick, interactiveObjAt, screenToWorld, screenToTile, isEditMode],
   )
 
   const handleMouseLeave = useCallback(() => {

@@ -102,10 +102,9 @@ export function useExtensionMessages(
           // Default layout — snapshot whatever OfficeState built
           onLayoutLoaded?.(os.getLayout())
         }
-        // Add buffered agents now that layout (and seats) are correct
-        for (const p of pendingAgents) {
-          os.addAgent(p.id, p.palette, p.hueShift, p.seatId, true, p.folderName)
-        }
+        // Agent Center mode: do NOT spawn characters for raw Claude sessions — the
+        // office shows ONLY Brooks's fixed exec team (injected in App.tsx). This kills
+        // the "NPC_CLAUDE / dashboard / running cd…" hover labels and the desk overlap.
         pendingAgents = []
         layoutReadyRef.current = true
         setLayoutReady(true)
@@ -115,9 +114,10 @@ export function useExtensionMessages(
       } else if (msg.type === 'agentCreated') {
         const id = msg.id as number
         const folderName = msg.folderName as string | undefined
+        void folderName
         setAgents((prev) => (prev.includes(id) ? prev : [...prev, id]))
         setSelectedAgent(id)
-        os.addAgent(id, undefined, undefined, undefined, undefined, folderName)
+        // Agent Center mode: raw Claude sessions are NOT shown as characters.
         saveAgentSeats(os)
       } else if (msg.type === 'agentClosed') {
         const id = msg.id as number
@@ -177,15 +177,8 @@ export function useExtensionMessages(
         os.setAgentTool(id, toolName)
         os.setAgentActive(id, true)
         os.clearPermissionBubble(id)
-        // Create sub-agent character for Task tool subtasks
-        if (status.startsWith('Subtask:')) {
-          const label = status.slice('Subtask:'.length).trim()
-          const subId = os.addSubagent(id, toolId)
-          setSubagentCharacters((prev) => {
-            if (prev.some((s) => s.id === subId)) return prev
-            return [...prev, { id: subId, parentAgentId: id, parentToolId: toolId, label }]
-          })
-        }
+        // Agent Center mode: do NOT spawn sub-agent characters for Task subtasks —
+        // they show as floating "MCP/Chrome…" tool labels. Only the fixed exec team shows.
       } else if (msg.type === 'agentToolDone') {
         const id = msg.id as number
         const toolId = msg.toolId as string

@@ -10,6 +10,9 @@ import {
   PC_SPRITE,
   LAMP_SPRITE,
 } from '../sprites/spriteData.js'
+import { GUITAR_SPRITE, AMP_SPRITE, POSTER_UT_SPRITE, POSTER_MUSIC_SPRITE, POSTER_MARKETS_SPRITE, POSTER_TRACKERS_SPRITE } from '../sprites/musicSprites.js'
+import { NAMEPLATE_SPRITE, TV_SPRITE, POSTER_MOUNTAINS_SPRITE, PHOTO_SPRITE, BEAKER_SPRITE, GEAR_SPRITE, POSTER_MOUNTJOY_SPRITE, POSTER_SRV_SPRITE, CACTUS_SPRITE, REDBUTTON_SPRITE, RECLINER_SPRITE, COUCH_SPRITE, POSTER_BEARS_SPRITE, BOARDROOM_TABLE_SPRITE, HEADCHAIR_SPRITE } from '../sprites/decorSprites.js'
+import { NAMEPLATES } from '../sprites/nameplates.js'
 
 export interface LoadedAssetData {
   catalog: Array<{
@@ -45,8 +48,33 @@ export const FURNITURE_CATALOG: CatalogEntryWithCategory[] = [
   { type: FurnitureType.COOLER,     label: 'Cooler',     footprintW: 1, footprintH: 1, sprite: COOLER_SPRITE,       isDesk: false, category: 'misc' },
   { type: FurnitureType.WHITEBOARD, label: 'Whiteboard', footprintW: 2, footprintH: 1, sprite: WHITEBOARD_SPRITE,   isDesk: false, category: 'decor' },
   { type: FurnitureType.CHAIR,      label: 'Chair',      footprintW: 1, footprintH: 1, sprite: CHAIR_SPRITE,        isDesk: false, category: 'chairs' },
-  { type: FurnitureType.PC,         label: 'PC',         footprintW: 1, footprintH: 1, sprite: PC_SPRITE,           isDesk: false, category: 'electronics' },
+  { type: FurnitureType.PC,         label: 'PC',         footprintW: 1, footprintH: 1, sprite: PC_SPRITE,           isDesk: false, category: 'electronics', canPlaceOnSurfaces: true },
   { type: FurnitureType.LAMP,       label: 'Lamp',       footprintW: 1, footprintH: 1, sprite: LAMP_SPRITE,         isDesk: false, category: 'decor' },
+  // ── Custom themed sprites (Studio music gear + wall posters) ──
+  { type: 'guitar',        label: 'Guitar',        footprintW: 1, footprintH: 2, sprite: GUITAR_SPRITE,       isDesk: false, category: 'decor' },
+  { type: 'amp',           label: 'Amp',           footprintW: 1, footprintH: 1, sprite: AMP_SPRITE,          isDesk: false, category: 'decor' },
+  { type: 'poster_ut',     label: 'UT Poster',     footprintW: 1, footprintH: 1, sprite: POSTER_UT_SPRITE,    isDesk: false, category: 'decor' },
+  { type: 'poster_music',  label: 'Music Poster',  footprintW: 1, footprintH: 1, sprite: POSTER_MUSIC_SPRITE, isDesk: false, category: 'decor' },
+  { type: 'poster_markets',label: 'Markets Poster',footprintW: 1, footprintH: 1, sprite: POSTER_MARKETS_SPRITE, isDesk: false, category: 'decor' },
+  { type: 'poster_trackers',label:'Trackers Poster',footprintW: 1, footprintH: 1, sprite: POSTER_TRACKERS_SPRITE,isDesk: false, category: 'decor' },
+  // ── Desk polish + CEO office decor ──
+  { type: 'nameplate',     label: 'Nameplate',     footprintW: 2, footprintH: 1, sprite: NAMEPLATE_SPRITE,      isDesk: false, category: 'decor', canPlaceOnSurfaces: true },
+  { type: 'tv',            label: 'TV',            footprintW: 2, footprintH: 1, sprite: TV_SPRITE,             isDesk: false, category: 'electronics' },
+  { type: 'poster_mountains',label:'Mountains',    footprintW: 1, footprintH: 1, sprite: POSTER_MOUNTAINS_SPRITE,isDesk: false, category: 'decor' },
+  { type: 'photo',         label: 'Photo',         footprintW: 1, footprintH: 1, sprite: PHOTO_SPRITE,          isDesk: false, category: 'decor' },
+  { type: 'beaker',        label: 'Beaker',        footprintW: 1, footprintH: 1, sprite: BEAKER_SPRITE,         isDesk: false, category: 'decor' },
+  { type: 'gear',          label: 'Gear',          footprintW: 1, footprintH: 1, sprite: GEAR_SPRITE,           isDesk: false, category: 'decor' },
+  { type: 'poster_mountjoy',label:'Mt Joy Poster', footprintW: 3, footprintH: 1, sprite: POSTER_MOUNTJOY_SPRITE, isDesk: false, category: 'decor' },
+  { type: 'poster_srv',    label: 'SRV Poster',    footprintW: 2, footprintH: 1, sprite: POSTER_SRV_SPRITE,      isDesk: false, category: 'decor' },
+  { type: 'poster_bears',  label: 'Bears Banner',  footprintW: 2, footprintH: 1, sprite: POSTER_BEARS_SPRITE,    isDesk: false, category: 'decor' },
+  { type: 'boardroom_table',label:'Boardroom Table',footprintW: 3, footprintH: 3, sprite: BOARDROOM_TABLE_SPRITE, isDesk: true,  category: 'desks' },
+  { type: 'headchair',     label: 'Head Chair',    footprintW: 1, footprintH: 1, sprite: HEADCHAIR_SPRITE,       isDesk: false, category: 'chairs', orientation: 'front' },
+  { type: 'cactus',        label: 'Cactus',        footprintW: 1, footprintH: 1, sprite: CACTUS_SPRITE,         isDesk: false, category: 'decor' },
+  { type: 'redbutton',     label: 'Call Button',   footprintW: 1, footprintH: 1, sprite: REDBUTTON_SPRITE,      isDesk: false, category: 'decor', canPlaceOnSurfaces: true },
+  { type: 'recliner',      label: 'Recliner',      footprintW: 1, footprintH: 1, sprite: RECLINER_SPRITE,       isDesk: false, category: 'chairs', orientation: 'back' },
+  { type: 'couch',         label: 'Couch',         footprintW: 2, footprintH: 1, sprite: COUCH_SPRITE,          isDesk: false, category: 'chairs', orientation: 'back' },
+  // ── Per-agent baked nameplates (name engraved on the plate sprite) ──
+  ...NAMEPLATES.map((n) => ({ type: n.key, label: 'Nameplate', footprintW: 2, footprintH: 1, sprite: n.sprite, isDesk: false, category: 'decor' as FurnitureCategory, canPlaceOnSurfaces: true })),
 
 ]
 

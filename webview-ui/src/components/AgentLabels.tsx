@@ -52,8 +52,10 @@ export function AgentLabels({
     subLabelMap.set(sub.id, sub.label)
   }
 
-  // All character IDs to render labels for (regular agents + sub-agents)
-  const allIds = [...agents, ...subagentCharacters.map((s) => s.id)]
+  // Agent Center mode: only label Brooks's fixed exec team (injected ids 1000-2999).
+  // Hides all raw Claude-session / sub-agent labels ("NPC_CLAUDE", "MCP/Chrome…").
+  void agents; void subagentCharacters
+  const allIds = Array.from(officeState.characters.keys()).filter((id) => id >= 1000 && id < 3000)
 
   return (
     <>

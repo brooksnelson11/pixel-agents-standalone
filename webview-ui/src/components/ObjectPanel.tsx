@@ -1,0 +1,91 @@
+/**
+ * Slide-in panel opened by clicking an interactive office object (uid "obj:*").
+ * Each object maps to one of Brooks's existing dashboard tools, embedded by URL.
+ * Add a new interactive object = add one entry to OBJECTS + place furniture with
+ * that uid in the layout generator. That's the whole extension cost.
+ */
+interface ObjDef {
+  title: string
+  /** Build the embed URL from the current host (tools live on sibling tailnet ports). */
+  url: () => string
+  accent: string
+}
+
+const host = () => `${location.protocol}//${location.hostname}`
+
+export const OBJECTS: Record<string, ObjDef> = {
+  'obj:kanban':   { title: '📋 Kanban Board', url: () => `${host()}:8091/kanban`,    accent: '#6366f1' },
+  'obj:meetings': { title: '🗓 Meeting Log',   url: () => `${host()}:8080/#meetings`, accent: '#eab308' },
+  'obj:agentmeetings': { title: '🤖 Agent Meetings', url: () => `${host()}:8080/agentmeetings.html`, accent: '#e2362b' },
+  'obj:terminal': { title: '🖥 Terminal',      url: () => `${host()}:8682/`,          accent: '#22c55e' },
+  'obj:voice':    { title: '🎙 Voice',         url: () => `${host()}:8080/voice.html`, accent: '#ec4899' },
+  'obj:memory':   { title: '📚 Memory / Library', url: () => `${host()}:8080/#wiki`,  accent: '#14b8a6' },
+  'obj:studio':   { title: '🎸 Gig Pipeline',  url: () => `${host()}:8091/kanban?board=gigs`, accent: '#c084fc' },
+  'obj:improver': { title: '🛠 The Improver',  url: () => `${host()}:8080/improver.html`, accent: '#f59e0b' },
+  'obj:cal':      { title: '🍊 UT Academic Calendar (2026–27)', url: () => 'https://registrar.utk.edu/calendar/academic-calendars/', accent: '#ff8200' },
+  'obj:music':    { title: '🎵 Music', url: () => 'https://looperdeluxe.github.io/looperdeluxe/', accent: '#f5d142' },
+  'obj:markets':  { title: '📈 Markets', url: () => `${host()}:8080/markets.html`, accent: '#34d399' },
+  'obj:trackers': { title: '📊 Trackers', url: () => `${host()}:8080/#tracker`, accent: '#60a5fa' },
+}
+
+export function ObjectPanel({ objId, onClose }: { objId: string; onClose: () => void }) {
+  // Agent desks are dynamic: obj:agent_<key> → that agent's profile dashboard.
+  let def = OBJECTS[objId]
+  if (!def && objId.startsWith('obj:agent_')) {
+    const key = objId.slice('obj:agent_'.length)
+    def = {
+      title: '🧑‍💼 ' + key.charAt(0).toUpperCase() + key.slice(1),
+      url: () => `${host()}:8080/agent.html?persona=${key}`,
+      accent: '#94a3b8',
+    }
+  }
+  if (!def) return null
+  const isAgent = objId.startsWith('obj:agent_')
+  return (
+    <div
+      style={{
+        position: 'absolute', inset: 0, zIndex: 60,
+        background: 'rgba(0,0,0,0.45)', display: 'flex',
+        justifyContent: isAgent ? 'center' : 'flex-end',
+        alignItems: isAgent ? 'center' : 'stretch',
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          width: isAgent ? 'min(700px, 94%)' : 'min(820px, 80%)',
+          height: isAgent ? 'min(580px, 88vh)' : '100%',
+          background: '#15161c',
+          border: isAgent ? `2px solid ${def.accent}` : undefined,
+          borderLeft: isAgent ? `2px solid ${def.accent}` : `3px solid ${def.accent}`,
+          borderRadius: isAgent ? 12 : 0,
+          overflow: 'hidden',
+          display: 'flex', flexDirection: 'column',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.55)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '10px 14px', background: '#1d1f29', borderBottom: `2px solid ${def.accent}`,
+          color: '#fff', fontSize: 15, fontWeight: 600,
+        }}>
+          <span>{def.title}</span>
+          <button
+            onClick={onClose}
+            style={{
+              background: 'transparent', color: '#aaa', border: '1px solid #444',
+              borderRadius: 4, cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: '2px 9px',
+            }}
+            title="Close (Esc)"
+          >✕</button>
+        </div>
+        <iframe
+          src={def.url()}
+          title={def.title}
+          style={{ flex: 1, width: '100%', border: 'none', background: '#fff' }}
+        />
+      </div>
+    </div>
+  )
+}

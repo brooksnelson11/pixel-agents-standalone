@@ -132,6 +132,17 @@ export interface PlacedFurniture {
   color?: FloorColor
 }
 
+export interface WallLabel {
+  text: string
+  /** Tile coords of the text's top-left (fractional allowed). */
+  col: number
+  row: number
+  /** World pixels per font pixel (scales with zoom). */
+  px: number
+  /** Hex color of the text. */
+  color: string
+}
+
 export interface OfficeLayout {
   version: 1
   cols: number
@@ -140,6 +151,8 @@ export interface OfficeLayout {
   furniture: PlacedFurniture[]
   /** Per-tile color settings, parallel to tiles array. null = wall/no color */
   tileColors?: Array<FloorColor | null>
+  /** Pixel-text signage drawn on top of the scene (room names, KANBAN, etc.). */
+  labels?: WallLabel[]
 }
 
 export interface Character {
@@ -185,6 +198,8 @@ export interface Character {
   seatTimer: number
   /** Whether this character represents a sub-agent (spawned by Task tool) */
   isSubagent: boolean
+  /** If true, the character never wanders/animates — stays seated still facing its seat (e.g. CEO watching TV) */
+  stationary?: boolean
   /** Parent agent ID if this is a sub-agent, null otherwise */
   parentAgentId: number | null
   /** Active matrix spawn/despawn effect, or null */

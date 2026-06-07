@@ -18,7 +18,9 @@ import type { TrackedAgent, ServerMessage } from "./types.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || "3456", 10);
-const IDLE_SHUTDOWN_MS = 600_000; // 10 minutes
+// SECURITY: bind localhost-only by default — this box has a public IP.
+const HOST = process.env.HOST || "127.0.0.1";
+const IDLE_SHUTDOWN_MS = 600_000; // 10 minutes (disabled below — always-on service)
 
 // State
 const agents = new Map<string, TrackedAgent>(); // sessionId -> agent
@@ -252,20 +254,15 @@ watcher.on("line", (file: WatchedFile, line: string) => {
 
 // Start
 watcher.start();
-server.listen(PORT, () => {
-  console.log(`Pixel Agents server running at http://localhost:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Pixel Agents server running at http://${HOST}:${PORT}`);
   console.log(`Watching ~/.claude/projects/ for active sessions...`);
 });
 
-// Idle shutdown
-setInterval(() => {
-  if (agents.size === 0 && clients.size === 0 && Date.now() - lastActivityTime > IDLE_SHUTDOWN_MS) {
-    console.log("No active sessions or clients for 10 minutes, shutting down...");
-    watcher.stop();
-    server.close();
-    process.exit(0);
-  }
-}, 30_000);
+// Idle shutdown DISABLED — runs as an always-on systemd service (dashboard tab).
+// (Original 10-min idle self-exit removed so the Agent Center tab is always live.)
+void IDLE_SHUTDOWN_MS;
+void lastActivityTime;
 
 // Graceful shutdown
 process.on("SIGINT", () => {

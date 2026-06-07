@@ -89,6 +89,24 @@ export function updateCharacter(
   tileMap: TileTypeVal[][],
   blockedTiles: Set<string>,
 ): void {
+  // Stationary characters (e.g. the CEO in his recliner) never wander or animate —
+  // they stay glued to their seat, facing the seat direction, in a still seated pose.
+  if (ch.stationary) {
+    if (ch.seatId) {
+      const seat = seats.get(ch.seatId)
+      if (seat) {
+        ch.tileCol = seat.seatCol; ch.tileRow = seat.seatRow
+        ch.x = seat.seatCol * TILE_SIZE + TILE_SIZE / 2
+        ch.y = seat.seatRow * TILE_SIZE + TILE_SIZE / 2
+        ch.dir = seat.facingDir
+      }
+    }
+    ch.state = CharacterState.TYPE
+    ch.frame = 0
+    ch.path = []
+    return
+  }
+
   ch.frameTimer += dt
 
   switch (ch.state) {
