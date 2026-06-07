@@ -93,7 +93,7 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
     if (h.length === 0 && present.includes('otto')) return 'otto'
     const takers = present.filter((k) => k !== 'otto' && k !== 'improver' && k !== 'brooks')
     const takes = h.filter((x) => x.kind === 'take')
-    const improves = h.filter((x) => x.kind === 'bullets')
+    const improves = h.filter((x) => x.kind === 'bullets' || x.kind === 'pass')
     const last = h[h.length - 1]
     if (present.includes('improver') && last && last.kind === 'take' && improves.length < takes.length) return 'improver'
     const taken = takes.map((x) => x.speaker)
@@ -254,7 +254,7 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
                 style={{ position: 'absolute', left: `${left}%`, top: `${top}%`, transform: 'translate(-50%,-50%)', zIndex: targeted ? 55 : 30 - rank, textAlign: 'center', cursor: started ? 'pointer' : 'default' }}>
                 {/* spotlight behind active speaker (amber, or orange when the Improver butts in) */}
                 {active && <div style={{ position: 'absolute', left: '50%', top: '36%', transform: 'translate(-50%,-50%)', width: 175 * scale, height: 175 * scale, borderRadius: '50%', background: `radial-gradient(circle, ${k === 'improver' ? 'rgba(245,158,11,.34)' : 'rgba(245,209,66,.32)'}, transparent 68%)`, animation: 'glowPulse 2.2s ease-in-out infinite', pointerEvents: 'none' }} />}
-                {active && lastTurn && <Bubble side={side} text={lastTurn.text} accent={k === 'improver' ? '#f59e0b' : '#f5d142'} label={k === 'improver' ? '💡 IMPROVER · sharpening this idea' : undefined} />}
+                {active && lastTurn && lastTurn.kind !== 'pass' && lastTurn.text && <Bubble side={side} text={lastTurn.text} accent={k === 'improver' ? '#f59e0b' : '#f5d142'} label={k === 'improver' ? '💡 IMPROVER · sharpening this idea' : undefined} />}
                 {targeted && <div style={{ position: 'absolute', top: -15, left: '50%', transform: 'translateX(-50%)', background: '#3b82f6', color: '#fff', fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 10, whiteSpace: 'nowrap', zIndex: 70 }}>talking to ▾</div>}
                 <div style={{ transform: active ? 'scale(1.13)' : 'none', transition: 'transform .28s ease-out' }}>
                   <div style={{ animation: active ? 'bob 2.6s ease-in-out infinite' : 'none' }}>
@@ -299,6 +299,7 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
           <div ref={logRef} style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             {history.length === 0 && <div style={{ color: '#9a927a', fontSize: 13, fontStyle: 'italic' }}>Minutes will appear here as the meeting unfolds…</div>}
             {history.map((t, i) => {
+              if (t.kind === 'pass' || !t.text) return null   // Improver had nothing useful — stays quiet
               const sprite = META[t.speaker]?.sprite
               const isYou = t.speaker === 'brooks'
               const nameColor = isYou ? '#1f4d8a' : t.speaker === 'improver' ? '#a05a00' : '#3a3526'
@@ -320,7 +321,7 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
                           </div>
                         ))}
                       </div>
-                    : <div style={{ background: isYou ? '#dbe7f7' : '#ffffff', border: '1px solid #ded8c6', borderRadius: 10, padding: '11px 13px', color: '#13151b', fontSize: 15.5, lineHeight: 1.62, fontWeight: 450 }}>{t.text}</div>}
+                    : <div style={{ background: isYou ? '#d4e4f7' : '#ffffff', border: '1px solid #d2ccba', borderRadius: 10, padding: '12px 14px', color: '#0d0f14', fontSize: 16.5, lineHeight: 1.68, fontWeight: 500 }}>{t.text}</div>}
                 </div>
               )
             })}
