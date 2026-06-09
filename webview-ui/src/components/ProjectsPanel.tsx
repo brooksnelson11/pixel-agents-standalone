@@ -211,10 +211,10 @@ function ProjectList({ loading, loadError, items, allCount, limited, setLimited,
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 5 }}>
                 <span style={pill(p.scope === 'team' ? ACCENT : '#34d399')}>{p.scope === 'team' ? 'TEAM' : 'SOLO'}</span>
-                <span style={{ color: '#fff', fontSize: 17, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                <span style={{ color: '#fff', fontSize: 21, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
               </div>
-              <div style={{ color: '#828aa0', fontSize: 13, marginBottom: 8 }}>{fmtWhen(p.date, p.time)}</div>
-              {p.summary && <div style={{ color: '#aab0c2', fontSize: 14, lineHeight: 1.55 }}>{p.summary}</div>}
+              <div style={{ color: '#828aa0', fontSize: 15, marginBottom: 9 }}>{fmtWhen(p.date, p.time)}</div>
+              {p.summary && <div style={{ color: '#aab0c2', fontSize: 17, lineHeight: 1.58 }}>{p.summary}</div>}
             </div>
             {/* Faces of ONLY the agents who worked this project */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 7 }}>
@@ -277,7 +277,7 @@ function ProjectReport({ loading, detail, file, styleMap, expanded, setExpanded 
   return (
     <div style={{ animation: 'cardIn .18s both' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
-        <h2 style={{ color: '#fff', fontSize: 22, margin: 0, flex: 1, lineHeight: 1.3 }}>{detail.title}</h2>
+        <h2 style={{ color: '#fff', fontSize: 27, margin: 0, flex: 1, lineHeight: 1.3 }}>{detail.title}</h2>
         {/* PDF download — server generates a structured report (title · summary · agent findings · next steps) */}
         <a
           href={`/api/project_pdf?file=${encodeURIComponent(file)}`}
@@ -289,18 +289,18 @@ function ProjectReport({ loading, detail, file, styleMap, expanded, setExpanded 
           📄 PDF
         </a>
       </div>
-      <div style={{ color: '#828aa0', fontSize: 14, marginBottom: 18 }}>{fmtWhen(detail.date, detail.time)}{detail.agenda ? ` · ${detail.agenda}` : ''}</div>
+      <div style={{ color: '#828aa0', fontSize: 15, marginBottom: 18 }}>{fmtWhen(detail.date, detail.time)}{detail.agenda ? ` · ${detail.agenda}` : ''}</div>
 
       {/* Recommendation / synthesis up top */}
       {detail.summary && (
-        <div style={{ background: '#191b24', border: `1px solid ${ACCENT}55`, borderLeft: `3px solid ${ACCENT}`, borderRadius: 9, padding: '14px 16px', marginBottom: 20 }}>
-          <div style={{ color: ACCENT, fontSize: 12.5, fontWeight: 700, letterSpacing: '.05em', marginBottom: 7 }}>RECOMMENDATION</div>
-          <div style={{ color: '#dfe3ee', fontSize: 15.5, lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{detail.summary}</div>
+        <div style={{ background: '#191b24', border: `1px solid ${ACCENT}55`, borderLeft: `3px solid ${ACCENT}`, borderRadius: 9, padding: '16px 18px', marginBottom: 22 }}>
+          <div style={{ color: ACCENT, fontSize: 13, fontWeight: 700, letterSpacing: '.05em', marginBottom: 9 }}>RECOMMENDATION</div>
+          <div style={{ color: '#dfe3ee', fontSize: 19, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{detail.summary}</div>
         </div>
       )}
 
       {/* The team — each agent, blurb + click-to-expand */}
-      <div style={{ color: '#9aa0b4', fontSize: 12.5, fontWeight: 700, letterSpacing: '.05em', marginBottom: 10 }}>THE TEAM</div>
+      <div style={{ color: '#9aa0b4', fontSize: 13, fontWeight: 700, letterSpacing: '.05em', marginBottom: 11 }}>THE TEAM</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
         {agents.map((ag) => {
           const m = meta(ag.name)
@@ -313,18 +313,18 @@ function ProjectReport({ loading, detail, file, styleMap, expanded, setExpanded 
                 <AgentFace sprite={m.sprite} size={42} accent={m.accent} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ color: '#fff', fontSize: 16, fontWeight: 600 }}>{m.name}</span>
-                    {m.role && <span style={{ color: m.accent, fontSize: 12.5 }}>{m.role}</span>}
-                    {ag.outcome?.status === 'done' && <span style={{ color: '#34d399', fontSize: 12 }}>✓ delivered</span>}
+                    <span style={{ color: '#fff', fontSize: 20, fontWeight: 600 }}>{m.name}</span>
+                    {m.role && <span style={{ color: m.accent, fontSize: 14 }}>{m.role}</span>}
+                    {ag.outcome?.status === 'done' && <span style={{ color: '#34d399', fontSize: 13 }}>✓ delivered</span>}
                   </div>
-                  <div style={{ color: '#aab0c2', fontSize: 14.5, lineHeight: 1.55, marginTop: 4 }}>
+                  <div style={{ color: '#aab0c2', fontSize: 17, lineHeight: 1.6, marginTop: 5 }}>
                     {blurb || <span style={{ color: '#6a6f82' }}>(no summary)</span>}
                   </div>
                 </div>
-                <span style={{ color: '#6a6f82', fontSize: 13, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s', marginTop: 5, flexShrink: 0 }}>▶</span>
+                <span style={{ color: '#6a6f82', fontSize: 14, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s', marginTop: 6, flexShrink: 0 }}>▶</span>
               </div>
               {isOpen && full && (
-                <div style={{ color: '#cdd2e0', fontSize: 14, lineHeight: 1.65, marginTop: 11, paddingTop: 11, borderTop: '1px solid #2a2d3a', whiteSpace: 'pre-wrap' }}>
+                <div style={{ color: '#cdd2e0', fontSize: 17, lineHeight: 1.7, marginTop: 13, paddingTop: 13, borderTop: '1px solid #2a2d3a', whiteSpace: 'pre-wrap' }}>
                   {full}
                 </div>
               )}
@@ -336,16 +336,16 @@ function ProjectReport({ loading, detail, file, styleMap, expanded, setExpanded 
       {/* Next steps for you — the options */}
       {detail.next_steps && detail.next_steps.length > 0 && (
         <>
-          <div style={{ color: '#9aa0b4', fontSize: 12.5, fontWeight: 700, letterSpacing: '.05em', marginBottom: 10 }}>NEXT STEPS FOR YOU</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ color: '#9aa0b4', fontSize: 13, fontWeight: 700, letterSpacing: '.05em', marginBottom: 11 }}>NEXT STEPS FOR YOU</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             {detail.next_steps.map((s, i) => {
               const m = meta(s.who)
               return (
-                <div key={i} style={{ display: 'flex', gap: 11, alignItems: 'center', background: '#191b24', border: '1px solid #2a2d3a', borderRadius: 9, padding: '11px 14px' }}>
-                  <span style={{ width: 26, height: 26, flex: '0 0 auto', borderRadius: '50%', background: m.accent, color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
+                <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', background: '#191b24', border: '1px solid #2a2d3a', borderRadius: 9, padding: '13px 16px' }}>
+                  <span style={{ width: 28, height: 28, flex: '0 0 auto', borderRadius: '50%', background: m.accent, color: '#fff', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
                   <div style={{ flex: 1 }}>
-                    <span style={{ color: '#dfe3ee', fontSize: 15, lineHeight: 1.55 }}>{s.text}</span>
-                    {s.who && <span style={{ color: m.accent, fontSize: 12.5, marginLeft: 8 }}>— {m.name}</span>}
+                    <span style={{ color: '#dfe3ee', fontSize: 18, lineHeight: 1.6 }}>{s.text}</span>
+                    {s.who && <span style={{ color: m.accent, fontSize: 14, marginLeft: 9 }}>— {m.name}</span>}
                   </div>
                 </div>
               )
