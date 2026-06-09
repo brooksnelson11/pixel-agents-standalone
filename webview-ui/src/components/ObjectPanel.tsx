@@ -4,6 +4,9 @@
  * Add a new interactive object = add one entry to OBJECTS + place furniture with
  * that uid in the layout generator. That's the whole extension cost.
  */
+import { ProjectsPanel } from './ProjectsPanel.js'
+import { useIsNarrow } from '../hooks/useIsNarrow.js'
+
 interface ObjDef {
   title: string
   /** Build the embed URL from the current host (tools live on sibling tailnet ports). */
@@ -30,6 +33,9 @@ export const OBJECTS: Record<string, ObjDef> = {
 }
 
 export function ObjectPanel({ objId, onClose }: { objId: string; onClose: () => void }) {
+  const narrow = useIsNarrow()
+  // Projects board → the native report dashboard (not an iframe), so it stays fast and on-theme.
+  if (objId === 'obj:projects') return <ProjectsPanel onClose={onClose} />
   // Agent desks are dynamic: obj:agent_<key> → that agent's profile dashboard.
   let def = OBJECTS[objId]
   if (!def && objId.startsWith('obj:agent_')) {
@@ -47,19 +53,19 @@ export function ObjectPanel({ objId, onClose }: { objId: string; onClose: () => 
       style={{
         position: 'absolute', inset: 0, zIndex: 60,
         background: 'rgba(0,0,0,0.45)', display: 'flex',
-        justifyContent: isAgent ? 'center' : 'flex-end',
-        alignItems: isAgent ? 'center' : 'stretch',
+        justifyContent: narrow ? 'center' : (isAgent ? 'center' : 'flex-end'),
+        alignItems: narrow ? 'stretch' : (isAgent ? 'center' : 'stretch'),
       }}
       onClick={onClose}
     >
       <div
         style={{
-          width: isAgent ? 'min(700px, 94%)' : 'min(820px, 80%)',
-          height: isAgent ? 'min(580px, 88vh)' : '100%',
+          width: narrow ? '100%' : (isAgent ? 'min(700px, 94%)' : 'min(820px, 80%)'),
+          height: narrow ? '100%' : (isAgent ? 'min(580px, 88vh)' : '100%'),
           background: '#15161c',
-          border: isAgent ? `2px solid ${def.accent}` : undefined,
-          borderLeft: isAgent ? `2px solid ${def.accent}` : `3px solid ${def.accent}`,
-          borderRadius: isAgent ? 12 : 0,
+          border: narrow ? 'none' : (isAgent ? `2px solid ${def.accent}` : undefined),
+          borderLeft: narrow ? 'none' : (isAgent ? `2px solid ${def.accent}` : `3px solid ${def.accent}`),
+          borderRadius: narrow ? 0 : (isAgent ? 12 : 0),
           overflow: 'hidden',
           display: 'flex', flexDirection: 'column',
           boxShadow: '0 12px 40px rgba(0,0,0,0.55)',

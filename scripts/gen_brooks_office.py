@@ -151,8 +151,9 @@ for c in (2, 6, 10, 14, 18, 21):
     place('desk', c, 16); place('pc', c, 17)      # computer at the front edge
     if place('chair', c, 18): seats += 1
 
-# KANBAN room: the board + voice unit + shelves + greenery
+# KANBAN room: the Kanban board + the Projects report board (paired) + voice unit + shelves + greenery
 place('whiteboard', 5, 3, 'obj:kanban')
+place('whiteboard', 7, 3, 'obj:projects')   # 📂 Projects → the native report dashboard (team/individual/all)
 place('cooler', 9, 3, 'obj:voice')
 place('bookshelf', 1, 1); place('bookshelf', 2, 1); place('plant', 10, 1); place('plant', 1, 7)
 
