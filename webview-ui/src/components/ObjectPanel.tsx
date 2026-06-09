@@ -4,6 +4,7 @@
  * Add a new interactive object = add one entry to OBJECTS + place furniture with
  * that uid in the layout generator. That's the whole extension cost.
  */
+import { useState, useEffect } from 'react'
 import { ProjectsPanel } from './ProjectsPanel.js'
 import { useIsNarrow } from '../hooks/useIsNarrow.js'
 
@@ -17,6 +18,9 @@ interface ObjDef {
 const host = () => `${location.protocol}//${location.hostname}`
 
 export const OBJECTS: Record<string, ObjDef> = {
+  // obj:projects is handled by an early-return in ObjectPanel (native React panel, no iframe).
+  // Listed here so OBJECTS is a complete source of truth for all interactive office objects.
+  'obj:projects': { title: '📂 Projects', url: () => '#', accent: '#6366f1' },
   'obj:kanban':   { title: '📋 Kanban Board', url: () => `${host()}:8091/kanban`,    accent: '#6366f1' },
   'obj:meetings': { title: '🗓 Meeting Log',   url: () => `${host()}:8080/#meetings`, accent: '#eab308' },
   'obj:agentmeetings': { title: '🤖 Agent Meetings', url: () => `${host()}:8080/agentmeetings.html`, accent: '#e2362b' },
@@ -34,8 +38,20 @@ export const OBJECTS: Record<string, ObjDef> = {
 
 export function ObjectPanel({ objId, onClose }: { objId: string; onClose: () => void }) {
   const narrow = useIsNarrow()
-  // Projects board → the native report dashboard (not an iframe), so it stays fast and on-theme.
-  if (objId === 'obj:projects') return <ProjectsPanel onClose={onClose} />
+  // Per-agent accent: fetched once when an agent desk opens so the panel border matches the
+  // agent's real brand color rather than always falling back to grey (#94a3b8).
+  const [agentAccent, setAgentAccent] = useState('#94a3b8')
+  useEffect(() => {
+    if (!objId.startsWith('obj:agent_')) return
+    const key = objId.slice('obj:agent_'.length)
+    fetch('/api/agents').then((r) => r.json()).then((data) => {
+      const a = (data.agents || {})[key]
+      if (a?.accent) setAgentAccent(a.accent)
+    }).catch(() => {})
+  }, [objId])
+  // Projects board → the native React panel (no iframe). Pass narrow so ProjectsPanel shares
+  // the already-computed value instead of registering its own duplicate matchMedia listener.
+  if (objId === 'obj:projects') return <ProjectsPanel onClose={onClose} narrow={narrow} />
   // Agent desks are dynamic: obj:agent_<key> → that agent's profile dashboard.
   let def = OBJECTS[objId]
   if (!def && objId.startsWith('obj:agent_')) {
@@ -43,7 +59,7 @@ export function ObjectPanel({ objId, onClose }: { objId: string; onClose: () => 
     def = {
       title: '🧑‍💼 ' + key.charAt(0).toUpperCase() + key.slice(1),
       url: () => `${host()}:8080/agent.html?persona=${key}`,
-      accent: '#94a3b8',
+      accent: agentAccent,   // real per-agent color, fetched from /api/agents on mount
     }
   }
   if (!def) return null

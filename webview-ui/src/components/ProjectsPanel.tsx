@@ -9,8 +9,7 @@
  * 2-sentence blurb (click their face to expand the full thing they did), then "Next steps for you"
  * with the multiple options. Native panel — no iframe — so it stays fast and on-theme.
  */
-import { useState, useEffect, useCallback } from 'react'
-import { useIsNarrow } from '../hooks/useIsNarrow.js'
+import { useState, useEffect, useCallback, useRef } from 'react'
 
 const ACCENT = '#6366f1'   // indigo — matches the Kanban room this lives in
 
@@ -56,22 +55,27 @@ function AgentFace({ sprite, size, accent, onClick, title }: { sprite: number; s
 
 const fmtWhen = (date: string, time: string) => [date, time].filter(Boolean).join(' · ')
 
-export function ProjectsPanel({ onClose }: { onClose: () => void }) {
-  const narrow = useIsNarrow()
+export function ProjectsPanel({ onClose, narrow: narrowProp }: { onClose: () => void; narrow?: boolean }) {
+  // narrow can be passed from ObjectPanel (avoids a second matchMedia listener since ProjectsPanel
+  // is only ever mounted through ObjectPanel). Falls back to a local calculation if used standalone.
+  const narrow = narrowProp !== undefined ? narrowProp : (typeof window !== 'undefined' && window.innerWidth <= 760)
   const [scope, setScope] = useState<'team' | 'individual' | 'all'>('team')
   const [projects, setProjects] = useState<ProjectCard[]>([])
   const [styleMap, setStyleMap] = useState<Record<string, AgentMeta>>({})
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [openFile, setOpenFile] = useState<string | null>(null)
   const [detail, setDetail] = useState<ProjectDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  // Detail cache: meeting files don't change — skip the refetch on repeated open of the same card.
+  const detailCache = useRef<Map<string, ProjectDetail>>(new Map())
 
   // Load the project list + the agent roster (name → accent/sprite, for the detail view).
   useEffect(() => {
     let alive = true
     Promise.all([
-      fetch('/api/projects').then((r) => r.json()).catch(() => ({ projects: [] })),
+      fetch('/api/projects').then((r) => r.json()),
       fetch('/api/agents').then((r) => r.json()).catch(() => ({ agents: {} })),
     ]).then(([pj, ag]) => {
       if (!alive) return
@@ -82,15 +86,23 @@ export function ProjectsPanel({ onClose }: { onClose: () => void }) {
         m[key.toLowerCase()] = meta; m[(a.name || key).toLowerCase()] = meta
       }
       setStyleMap(m); setLoading(false)
-    })
+    }).catch(() => { if (alive) { setLoading(false); setLoadError(true) } })
     return () => { alive = false }
   }, [])
 
   const openProject = useCallback((file: string) => {
-    setOpenFile(file); setDetail(null); setExpanded({}); setDetailLoading(true)
+    setOpenFile(file); setExpanded({})
+    // Return cached detail immediately — no spinner, no re-fetch for the same meeting file.
+    const cached = detailCache.current.get(file)
+    if (cached) { setDetail(cached); setDetailLoading(false); return }
+    setDetail(null); setDetailLoading(true)
     fetch(`/api/agent_meeting?file=${encodeURIComponent(file)}`)
       .then((r) => r.json())
-      .then((d) => { setDetail(d && !d.error ? d : null); setDetailLoading(false) })
+      .then((d) => {
+        const resolved = d && !d.error ? d : null
+        if (resolved) detailCache.current.set(file, resolved)
+        setDetail(resolved); setDetailLoading(false)
+      })
       .catch(() => setDetailLoading(false))
   }, [])
 
@@ -147,7 +159,7 @@ export function ProjectsPanel({ onClose }: { onClose: () => void }) {
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
-          {!openFile && <ProjectList loading={loading} items={filtered} scope={scope} onOpen={openProject} />}
+          {!openFile && <ProjectList loading={loading} loadError={loadError} items={filtered} scope={scope} onOpen={openProject} />}
           {openFile && <ProjectReport loading={detailLoading} detail={detail} styleMap={styleMap} expanded={expanded} setExpanded={setExpanded} />}
         </div>
       </div>
@@ -159,8 +171,16 @@ function Spinner() {
   return <div style={{ width: 22, height: 22, border: '3px solid #2a2d3a', borderTopColor: ACCENT, borderRadius: '50%', animation: 'spin .8s linear infinite', margin: '40px auto' }} />
 }
 
-function ProjectList({ loading, items, scope, onOpen }: { loading: boolean; items: ProjectCard[]; scope: string; onOpen: (f: string) => void }) {
+function ProjectList({ loading, loadError, items, scope, onOpen }: { loading: boolean; loadError: boolean; items: ProjectCard[]; scope: string; onOpen: (f: string) => void }) {
   if (loading) return <Spinner />
+  if (loadError) {
+    return (
+      <div style={{ textAlign: 'center', color: '#f87171', marginTop: 56, fontSize: 14 }}>
+        Couldn't load projects — API may be down.<br />
+        <span style={{ fontSize: 12.5, color: '#6a6f82' }}>Check that command-center-api is running and refresh.</span>
+      </div>
+    )
+  }
   if (!items.length) {
     return (
       <div style={{ textAlign: 'center', color: '#6a6f82', marginTop: 56, fontSize: 14 }}>
@@ -234,7 +254,9 @@ function ProjectReport({ loading, detail, styleMap, expanded, setExpanded }: {
   const agents = Object.values(byAgent)
 
   const firstSentences = (text: string, n = 2) => {
-    const parts = (text || '').trim().split(/(?<=[.!?])\s+/).filter(Boolean)
+    // Avoid lookbehind regex (/(?<=[.!?])\s+/) — not supported on Safari < 16.4 / iOS 15.
+    // Instead: temporarily mark sentence boundaries, then split on the marker.
+    const parts = (text || '').trim().replace(/([.!?])\s+/g, '$1\x00').split('\x00').filter(Boolean)
     return parts.slice(0, n).join(' ')
   }
 
