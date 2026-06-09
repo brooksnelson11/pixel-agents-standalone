@@ -106,7 +106,9 @@ export function ProjectsPanel({ onClose, narrow: narrowProp }: { onClose: () => 
       .catch(() => setDetailLoading(false))
   }, [])
 
+  const [limited, setLimited] = useState(true)   // show 3 most recent by default
   const filtered = projects.filter((p) => scope === 'all' || p.scope === scope)
+  const displayed = limited ? filtered.slice(0, 3) : filtered
   const counts = {
     team: projects.filter((p) => p.scope === 'team').length,
     individual: projects.filter((p) => p.scope === 'individual').length,
@@ -137,10 +139,10 @@ export function ProjectsPanel({ onClose, narrow: narrowProp }: { onClose: () => 
               {([['team', `Team (${counts.team})`], ['individual', `Individual (${counts.individual})`], ['all', `All (${counts.all})`]] as const).map(([k, label]) => (
                 <button
                   key={k}
-                  onClick={() => setScope(k)}
+                  onClick={() => { setScope(k); setLimited(true) }}
                   style={{
                     border: 'none', borderRadius: 7, cursor: 'pointer', padding: narrow ? '9px 8px' : '5px 13px',
-                    flex: narrow ? 1 : '0 0 auto', fontSize: narrow ? 13 : 12.5, fontWeight: 600, transition: 'all .15s',
+                    flex: narrow ? 1 : '0 0 auto', fontSize: narrow ? 14 : 13.5, fontWeight: 600, transition: 'all .15s',
                     background: scope === k ? ACCENT : 'transparent',
                     color: scope === k ? '#fff' : '#9aa0b4',
                   }}
@@ -159,8 +161,8 @@ export function ProjectsPanel({ onClose, narrow: narrowProp }: { onClose: () => 
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
-          {!openFile && <ProjectList loading={loading} loadError={loadError} items={filtered} scope={scope} onOpen={openProject} />}
-          {openFile && <ProjectReport loading={detailLoading} detail={detail} styleMap={styleMap} expanded={expanded} setExpanded={setExpanded} />}
+          {!openFile && <ProjectList loading={loading} loadError={loadError} items={displayed} allCount={filtered.length} limited={limited} setLimited={setLimited} scope={scope} onOpen={openProject} />}
+          {openFile && <ProjectReport loading={detailLoading} detail={detail} file={openFile} styleMap={styleMap} expanded={expanded} setExpanded={setExpanded} />}
         </div>
       </div>
     </div>
@@ -171,53 +173,56 @@ function Spinner() {
   return <div style={{ width: 22, height: 22, border: '3px solid #2a2d3a', borderTopColor: ACCENT, borderRadius: '50%', animation: 'spin .8s linear infinite', margin: '40px auto' }} />
 }
 
-function ProjectList({ loading, loadError, items, scope, onOpen }: { loading: boolean; loadError: boolean; items: ProjectCard[]; scope: string; onOpen: (f: string) => void }) {
+function ProjectList({ loading, loadError, items, allCount, limited, setLimited, scope, onOpen }: {
+  loading: boolean; loadError: boolean; items: ProjectCard[]; allCount: number
+  limited: boolean; setLimited: (v: boolean) => void; scope: string; onOpen: (f: string) => void
+}) {
   if (loading) return <Spinner />
   if (loadError) {
     return (
-      <div style={{ textAlign: 'center', color: '#f87171', marginTop: 56, fontSize: 14 }}>
+      <div style={{ textAlign: 'center', color: '#f87171', marginTop: 56, fontSize: 16 }}>
         Couldn't load projects — API may be down.<br />
-        <span style={{ fontSize: 12.5, color: '#6a6f82' }}>Check that command-center-api is running and refresh.</span>
+        <span style={{ fontSize: 14, color: '#6a6f82' }}>Check that command-center-api is running and refresh.</span>
       </div>
     )
   }
-  if (!items.length) {
+  if (!items.length && allCount === 0) {
     return (
-      <div style={{ textAlign: 'center', color: '#6a6f82', marginTop: 56, fontSize: 14 }}>
+      <div style={{ textAlign: 'center', color: '#6a6f82', marginTop: 56, fontSize: 17 }}>
         No {scope === 'all' ? '' : scope + ' '}projects yet.<br />
-        <span style={{ fontSize: 12.5 }}>Run a workflow or a team meeting and it'll show up here.</span>
+        <span style={{ fontSize: 14 }}>Delegate a task to the team and it'll show up here.</span>
       </div>
     )
   }
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
       {items.map((p, i) => (
         <div
           key={p.file}
           onClick={() => onOpen(p.file)}
           style={{
-            background: '#1b1d27', border: '1px solid #2a2d3a', borderRadius: 11, padding: '13px 15px',
+            background: '#1b1d27', border: '1px solid #2a2d3a', borderRadius: 12, padding: '15px 17px',
             cursor: 'pointer', transition: 'border-color .15s, transform .1s', animation: `cardIn .2s ${Math.min(i, 8) * 0.03}s both`,
           }}
           onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.borderColor = ACCENT }}
           onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.borderColor = '#2a2d3a' }}
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 13 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 5 }}>
                 <span style={pill(p.scope === 'team' ? ACCENT : '#34d399')}>{p.scope === 'team' ? 'TEAM' : 'SOLO'}</span>
-                <span style={{ color: '#fff', fontSize: 14.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
+                <span style={{ color: '#fff', fontSize: 17, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</span>
               </div>
-              <div style={{ color: '#828aa0', fontSize: 11.5, marginBottom: 7 }}>{fmtWhen(p.date, p.time)}</div>
-              {p.summary && <div style={{ color: '#aab0c2', fontSize: 12.5, lineHeight: 1.5 }}>{p.summary}</div>}
+              <div style={{ color: '#828aa0', fontSize: 13, marginBottom: 8 }}>{fmtWhen(p.date, p.time)}</div>
+              {p.summary && <div style={{ color: '#aab0c2', fontSize: 14, lineHeight: 1.55 }}>{p.summary}</div>}
             </div>
             {/* Faces of ONLY the agents who worked this project */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-              <div style={{ display: 'flex', gap: 4 }}>
-                {p.agents.slice(0, 5).map((a) => <AgentFace key={a.key} sprite={a.sprite} size={30} accent={a.accent} title={`${a.name} · ${a.role}`} />)}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 7 }}>
+              <div style={{ display: 'flex', gap: 5 }}>
+                {p.agents.slice(0, 5).map((a) => <AgentFace key={a.key} sprite={a.sprite} size={36} accent={a.accent} title={`${a.name} · ${a.role}`} />)}
               </div>
               {(p.n_done > 0 || p.n_steps > 0) && (
-                <div style={{ display: 'flex', gap: 6, fontSize: 10.5 }}>
+                <div style={{ display: 'flex', gap: 7, fontSize: 12 }}>
                   {p.n_done > 0 && <span style={{ color: '#34d399' }}>✓ {p.n_done} done</span>}
                   {p.n_steps > 0 && <span style={{ color: '#f5d142' }}>↗ {p.n_steps} next</span>}
                 </div>
@@ -226,16 +231,25 @@ function ProjectList({ loading, loadError, items, scope, onOpen }: { loading: bo
           </div>
         </div>
       ))}
+      {/* "See all N projects" / "Show less" toggle */}
+      {allCount > 3 && (
+        <button
+          onClick={() => setLimited(!limited)}
+          style={{ background: 'transparent', border: `1px solid ${ACCENT}55`, borderRadius: 8, color: ACCENT, fontSize: 13.5, padding: '8px 0', cursor: 'pointer', marginTop: 2 }}
+        >
+          {limited ? `See all ${allCount} projects →` : '↑ Show 3 most recent'}
+        </button>
+      )}
     </div>
   )
 }
 
-function ProjectReport({ loading, detail, styleMap, expanded, setExpanded }: {
-  loading: boolean; detail: ProjectDetail | null; styleMap: Record<string, AgentMeta>
+function ProjectReport({ loading, detail, file, styleMap, expanded, setExpanded }: {
+  loading: boolean; detail: ProjectDetail | null; file: string; styleMap: Record<string, AgentMeta>
   expanded: Record<string, boolean>; setExpanded: (f: (e: Record<string, boolean>) => Record<string, boolean>) => void
 }) {
   if (loading) return <Spinner />
-  if (!detail) return <div style={{ textAlign: 'center', color: '#6a6f82', marginTop: 56 }}>Couldn't load this project.</div>
+  if (!detail) return <div style={{ textAlign: 'center', color: '#6a6f82', marginTop: 56, fontSize: 16 }}>Couldn't load this project.</div>
 
   const meta = (who: string): AgentMeta => styleMap[(who || '').toLowerCase()] || { key: who, name: who, accent: '#94a3b8', role: '', sprite: 0 }
 
@@ -262,43 +276,55 @@ function ProjectReport({ loading, detail, styleMap, expanded, setExpanded }: {
 
   return (
     <div style={{ animation: 'cardIn .18s both' }}>
-      <h2 style={{ color: '#fff', fontSize: 19, margin: '2px 0 3px' }}>{detail.title}</h2>
-      <div style={{ color: '#828aa0', fontSize: 12, marginBottom: 16 }}>{fmtWhen(detail.date, detail.time)}{detail.agenda ? ` · ${detail.agenda}` : ''}</div>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
+        <h2 style={{ color: '#fff', fontSize: 22, margin: 0, flex: 1, lineHeight: 1.3 }}>{detail.title}</h2>
+        {/* PDF download — server generates a structured report (title · summary · agent findings · next steps) */}
+        <a
+          href={`/api/project_pdf?file=${encodeURIComponent(file)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ flexShrink: 0, background: '#1d1f2d', border: '1px solid #3a3d4a', borderRadius: 7, color: '#aab0c2', fontSize: 12.5, padding: '6px 11px', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}
+          title="Download this project as a formatted PDF report"
+        >
+          📄 PDF
+        </a>
+      </div>
+      <div style={{ color: '#828aa0', fontSize: 14, marginBottom: 18 }}>{fmtWhen(detail.date, detail.time)}{detail.agenda ? ` · ${detail.agenda}` : ''}</div>
 
       {/* Recommendation / synthesis up top */}
       {detail.summary && (
-        <div style={{ background: '#191b24', border: `1px solid ${ACCENT}55`, borderLeft: `3px solid ${ACCENT}`, borderRadius: 9, padding: '12px 14px', marginBottom: 18 }}>
-          <div style={{ color: ACCENT, fontSize: 11, fontWeight: 700, letterSpacing: '.05em', marginBottom: 6 }}>RECOMMENDATION</div>
-          <div style={{ color: '#dfe3ee', fontSize: 13.5, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{detail.summary}</div>
+        <div style={{ background: '#191b24', border: `1px solid ${ACCENT}55`, borderLeft: `3px solid ${ACCENT}`, borderRadius: 9, padding: '14px 16px', marginBottom: 20 }}>
+          <div style={{ color: ACCENT, fontSize: 12.5, fontWeight: 700, letterSpacing: '.05em', marginBottom: 7 }}>RECOMMENDATION</div>
+          <div style={{ color: '#dfe3ee', fontSize: 15.5, lineHeight: 1.65, whiteSpace: 'pre-wrap' }}>{detail.summary}</div>
         </div>
       )}
 
       {/* The team — each agent, blurb + click-to-expand */}
-      <div style={{ color: '#9aa0b4', fontSize: 11, fontWeight: 700, letterSpacing: '.05em', marginBottom: 9 }}>THE TEAM</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 18 }}>
+      <div style={{ color: '#9aa0b4', fontSize: 12.5, fontWeight: 700, letterSpacing: '.05em', marginBottom: 10 }}>THE TEAM</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
         {agents.map((ag) => {
           const m = meta(ag.name)
           const full = [...ag.turns, ag.outcome?.result ? `\n${ag.outcome.result}` : ''].filter(Boolean).join('\n\n')
           const blurb = firstSentences(ag.turns.join(' ') || ag.outcome?.result || '', 2)
           const isOpen = !!expanded[ag.name]
           return (
-            <div key={ag.name} style={{ background: '#1b1d27', border: '1px solid #2a2d3a', borderRadius: 10, padding: '11px 13px' }}>
-              <div style={{ display: 'flex', gap: 11, alignItems: 'flex-start', cursor: 'pointer' }} onClick={() => setExpanded((e) => ({ ...e, [ag.name]: !e[ag.name] }))}>
-                <AgentFace sprite={m.sprite} size={34} accent={m.accent} />
+            <div key={ag.name} style={{ background: '#1b1d27', border: '1px solid #2a2d3a', borderRadius: 10, padding: '13px 15px' }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', cursor: 'pointer' }} onClick={() => setExpanded((e) => ({ ...e, [ag.name]: !e[ag.name] }))}>
+                <AgentFace sprite={m.sprite} size={42} accent={m.accent} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <span style={{ color: '#fff', fontSize: 13.5, fontWeight: 600 }}>{m.name}</span>
-                    {m.role && <span style={{ color: m.accent, fontSize: 11 }}>{m.role}</span>}
-                    {ag.outcome?.status === 'done' && <span style={{ color: '#34d399', fontSize: 10.5 }}>✓ delivered</span>}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ color: '#fff', fontSize: 16, fontWeight: 600 }}>{m.name}</span>
+                    {m.role && <span style={{ color: m.accent, fontSize: 12.5 }}>{m.role}</span>}
+                    {ag.outcome?.status === 'done' && <span style={{ color: '#34d399', fontSize: 12 }}>✓ delivered</span>}
                   </div>
-                  <div style={{ color: '#aab0c2', fontSize: 12.5, lineHeight: 1.55, marginTop: 3 }}>
+                  <div style={{ color: '#aab0c2', fontSize: 14.5, lineHeight: 1.55, marginTop: 4 }}>
                     {blurb || <span style={{ color: '#6a6f82' }}>(no summary)</span>}
                   </div>
                 </div>
-                <span style={{ color: '#6a6f82', fontSize: 12, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s', marginTop: 4 }}>▶</span>
+                <span style={{ color: '#6a6f82', fontSize: 13, transform: isOpen ? 'rotate(90deg)' : 'none', transition: 'transform .15s', marginTop: 5, flexShrink: 0 }}>▶</span>
               </div>
               {isOpen && full && (
-                <div style={{ color: '#cdd2e0', fontSize: 12.5, lineHeight: 1.6, marginTop: 10, paddingTop: 10, borderTop: '1px solid #2a2d3a', whiteSpace: 'pre-wrap' }}>
+                <div style={{ color: '#cdd2e0', fontSize: 14, lineHeight: 1.65, marginTop: 11, paddingTop: 11, borderTop: '1px solid #2a2d3a', whiteSpace: 'pre-wrap' }}>
                   {full}
                 </div>
               )}
@@ -310,16 +336,16 @@ function ProjectReport({ loading, detail, styleMap, expanded, setExpanded }: {
       {/* Next steps for you — the options */}
       {detail.next_steps && detail.next_steps.length > 0 && (
         <>
-          <div style={{ color: '#9aa0b4', fontSize: 11, fontWeight: 700, letterSpacing: '.05em', marginBottom: 9 }}>NEXT STEPS FOR YOU</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <div style={{ color: '#9aa0b4', fontSize: 12.5, fontWeight: 700, letterSpacing: '.05em', marginBottom: 10 }}>NEXT STEPS FOR YOU</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {detail.next_steps.map((s, i) => {
               const m = meta(s.who)
               return (
-                <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'center', background: '#191b24', border: '1px solid #2a2d3a', borderRadius: 9, padding: '9px 12px' }}>
-                  <span style={{ width: 22, height: 22, flex: '0 0 auto', borderRadius: '50%', background: m.accent, color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
+                <div key={i} style={{ display: 'flex', gap: 11, alignItems: 'center', background: '#191b24', border: '1px solid #2a2d3a', borderRadius: 9, padding: '11px 14px' }}>
+                  <span style={{ width: 26, height: 26, flex: '0 0 auto', borderRadius: '50%', background: m.accent, color: '#fff', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{i + 1}</span>
                   <div style={{ flex: 1 }}>
-                    <span style={{ color: '#dfe3ee', fontSize: 13, lineHeight: 1.5 }}>{s.text}</span>
-                    {s.who && <span style={{ color: m.accent, fontSize: 11, marginLeft: 7 }}>— {m.name}</span>}
+                    <span style={{ color: '#dfe3ee', fontSize: 15, lineHeight: 1.55 }}>{s.text}</span>
+                    {s.who && <span style={{ color: m.accent, fontSize: 12.5, marginLeft: 8 }}>— {m.name}</span>}
                   </div>
                 </div>
               )
@@ -332,4 +358,4 @@ function ProjectReport({ loading, detail, styleMap, expanded, setExpanded }: {
 }
 
 const backBtn: React.CSSProperties = { background: 'transparent', color: '#aab0c2', border: '1px solid #3a3d4a', borderRadius: 6, cursor: 'pointer', fontSize: 12.5, padding: '4px 11px' }
-const pill = (c: string): React.CSSProperties => ({ background: c + '22', color: c, border: `1px solid ${c}66`, borderRadius: 5, fontSize: 9.5, fontWeight: 700, letterSpacing: '.04em', padding: '2px 6px', flex: '0 0 auto' })
+const pill = (c: string): React.CSSProperties => ({ background: c + '22', color: c, border: `1px solid ${c}66`, borderRadius: 5, fontSize: 11, fontWeight: 700, letterSpacing: '.04em', padding: '3px 7px', flex: '0 0 auto' })
