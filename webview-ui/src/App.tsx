@@ -15,6 +15,7 @@ import { ZoomControls } from './components/ZoomControls.js'
 import { BottomToolbar } from './components/BottomToolbar.js'
 import { DebugView } from './components/DebugView.js'
 import { ObjectPanel } from './components/ObjectPanel.js'
+import { AgentProfilePanel } from './components/AgentProfilePanel.js'
 import { MeetingModal } from './components/MeetingModal.js'
 import { MeetingRoom } from './components/MeetingRoom.js'
 import { AgentStatusOverlay } from './components/AgentStatusOverlay.js'
@@ -130,6 +131,7 @@ function App() {
 
   const [isDebugMode, setIsDebugMode] = useState(false)
   const [openObj, setOpenObj] = useState<string | null>(null)
+  const [profileAgent, setProfileAgent] = useState<string | null>(null)
   const [meetingOpen, setMeetingOpen] = useState(false)
   const [meetingRoomKeys, setMeetingRoomKeys] = useState<string[] | null>(null)
   const [meetingMinimized, setMeetingMinimized] = useState(false)   // left the room; team keeps meeting
@@ -138,13 +140,15 @@ function App() {
   const deskSeatRef = useRef<Record<number, string>>({})   // agent id → its home desk seat, to walk back after a meeting
   const personasInjectedRef = useRef(false)
 
-  // Esc closes an open object panel
+  // Esc closes an open object panel or profile panel
   useEffect(() => {
-    if (!openObj) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpenObj(null) }
+    if (!openObj && !profileAgent) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpenObj(null); setProfileAgent(null) }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [openObj])
+  }, [openObj, profileAgent])
 
   // Seat each persona's character at its own desk (obj:agent_<key> furniture).
   // Name shows on hover (folderName); clicking routes to that agent's profile.
@@ -229,9 +233,9 @@ function App() {
   }, [])
 
   const handleClick = useCallback((agentId: number) => {
-    // Persona character → open that agent's profile panel
+    // Persona character → open the character profile side panel
     const personaKey = personaMapRef.current[agentId]
-    if (personaKey) { setOpenObj('obj:agent_' + personaKey); return }
+    if (personaKey) { setProfileAgent(personaKey); return }
     // If clicked agent is a sub-agent, focus the parent's terminal instead
     const os = getOfficeState()
     const meta = os.subagentMeta.get(agentId)
@@ -489,6 +493,7 @@ function App() {
         />
       )}
 
+      {profileAgent && !openObj && <AgentProfilePanel agentKey={profileAgent} onClose={() => setProfileAgent(null)} />}
       {openObj && <ObjectPanel objId={openObj} onClose={() => setOpenObj(null)} />}
       {meetingOpen && <MeetingModal onClose={() => setMeetingOpen(false)} onStart={startMeeting} />}
       {meetingRoomKeys && <MeetingRoom attendees={meetingRoomKeys} onClose={endMeeting} minimized={meetingMinimized} onLeave={leaveMeeting} onRejoin={rejoinMeeting} />}
