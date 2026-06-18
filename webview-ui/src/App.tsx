@@ -151,7 +151,7 @@ function App() {
   useEffect(() => {
     if (!layoutReady || personasInjectedRef.current) return
     personasInjectedRef.current = true
-    const SPRITE: Record<string, number> = { vector: 0, otto: 1, sterling: 2, iris: 3, cadence: 4, atlas: 5, improver: 7 }
+    const SPRITE: Record<string, number> = { taleb: 0, dalio: 1, buffett: 2, musk: 3, fkj: 4, karpathy: 5, grove: 7 }
     const os = getOfficeState()
     const furniture = os.getLayout().furniture
     let i = 0

@@ -150,7 +150,8 @@ export class OfficeState {
     return `${seat.seatCol},${seat.seatRow}`
   }
 
-  /** Temporarily unblock a character's own seat, run fn, then re-block */
+  // TEST LOCK: temporarily removes a character's own seat from blockedTiles
+  // so pathfinding can route the character home without treating their seat as an obstacle.
   private withOwnSeatUnblocked<T>(ch: Character, fn: () => T): T {
     const key = this.ownSeatKey(ch)
     if (key) this.blockedTiles.delete(key)

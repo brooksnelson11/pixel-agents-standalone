@@ -1,4 +1,6 @@
+// v2-touch-20260609
 import { useRef, useEffect, useCallback } from 'react'
+export const CANVAS_TOUCH_VERSION = "v2";
 import type { OfficeState } from '../engine/officeState.js'
 import type { EditorState } from '../editor/editorState.js'
 import type { EditorRenderState, SelectionRenderState, DeleteButtonBounds, RotateButtonBounds } from '../engine/renderer.js'
@@ -60,6 +62,16 @@ export function OfficeCanvas({ officeState, onClick, onObjectClick, onAgentDrop,
   const isEraseDraggingRef = useRef(false)
   // Zoom scroll accumulator for trackpad pinch sensitivity
   const zoomAccumulatorRef = useRef(0)
+  // Touch state for single-finger pan and two-finger pinch-to-zoom
+  const touchStateRef = useRef<{
+    x: number; y: number;
+    panX: number; panY: number;
+    moved: boolean;
+    pinchDist: number | null;
+  } | null>(null)
+  // Stable refs to always-current touch handlers (non-passive native listeners can't use stale closures)
+  const touchMoveHandlerRef = useRef<((e: TouchEvent) => void) | null>(null)
+  const touchEndHandlerRef = useRef<((e: TouchEvent) => void) | null>(null)
 
   // Clamp pan so the map edge can't go past a margin inside the viewport
   const clampPan = useCallback((px: number, py: number): { x: number; y: number } => {
@@ -717,6 +729,162 @@ export function OfficeCanvas({ officeState, onClick, onObjectClick, onAgentDrop,
     }
   }, [isEditMode, officeState, screenToTile])
 
+  // ── Touch handlers (single-finger pan, two-finger pinch-zoom, tap-to-click) ──────────────────
+  // handleTouchMove/handleTouchEnd are stored in refs so the non-passive native listener always
+  // calls the latest version without needing to re-attach on every dep change.
+  const handleTouchMove = useCallback(
+    (e: TouchEvent) => {
+      e.preventDefault()
+      const state = touchStateRef.current
+      if (!state) return
+      // Two-finger pinch-to-zoom
+      if (e.touches.length === 2 && state.pinchDist !== null) {
+        const dx = e.touches[1].clientX - e.touches[0].clientX
+        const dy = e.touches[1].clientY - e.touches[0].clientY
+        const newDist = Math.hypot(dx, dy)
+        // pinch-out (newDist > old) → zoom in; accumulate negative to match wheel convention
+        zoomAccumulatorRef.current -= (newDist / state.pinchDist - 1) * 200
+        if (Math.abs(zoomAccumulatorRef.current) >= ZOOM_SCROLL_THRESHOLD) {
+          const delta = zoomAccumulatorRef.current < 0 ? 1 : -1
+          zoomAccumulatorRef.current = 0
+          const newZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, zoom + delta))
+          if (newZoom !== zoom) onZoomChange(newZoom)
+        }
+        state.pinchDist = newDist
+        return
+      }
+      // Single-finger pan
+      if (e.touches.length !== 1 || state.pinchDist !== null) return
+      const t = e.touches[0]
+      const dpr = window.devicePixelRatio || 1
+      panRef.current = clampPan(
+        state.panX + (t.clientX - state.x) * dpr,
+        state.panY + (t.clientY - state.y) * dpr,
+      )
+      if (Math.abs(t.clientX - state.x) > 8 || Math.abs(t.clientY - state.y) > 8) {
+        state.moved = true
+      }
+    },
+    [panRef, clampPan, zoom, onZoomChange],
+  )
+
+  const handleTouchEnd = useCallback(
+    (e: TouchEvent) => {
+      const state = touchStateRef.current
+      touchStateRef.current = null
+      if (!state || state.moved || state.pinchDist !== null) return
+      // Tap (< 8px movement) → treat as a click at touch position
+      e.preventDefault()
+      const t = e.changedTouches[0]
+      if (!t || isEditMode) return
+      suppressClickRef.current = true  // suppress trailing synthetic mouse-click iOS may fire
+      const pos = screenToWorld(t.clientX, t.clientY)
+      if (!pos) return
+      // Interactive object (whiteboard, etc.) takes priority
+      const objTile = screenToTile(t.clientX, t.clientY)
+      if (objTile && onObjectClick) {
+        const objId = interactiveObjAt(objTile.col, objTile.row)
+        if (objId) { onObjectClick(objId); return }
+      }
+      // Agent hit
+      const hitId = officeState.getCharacterAt(pos.worldX, pos.worldY)
+      if (hitId !== null) {
+        officeState.dismissBubble(hitId)
+        if (officeState.selectedAgentId === hitId) {
+          officeState.selectedAgentId = null
+          officeState.cameraFollowId = null
+        } else {
+          officeState.selectedAgentId = hitId
+          officeState.cameraFollowId = hitId
+        }
+        onClick(hitId)
+        return
+      }
+      // Seat reassignment / deselect
+      if (officeState.selectedAgentId !== null) {
+        const selectedCh = officeState.characters.get(officeState.selectedAgentId)
+        if (selectedCh && !selectedCh.isSubagent) {
+          const tile = screenToTile(t.clientX, t.clientY)
+          if (tile) {
+            const seatId = officeState.getSeatAtTile(tile.col, tile.row)
+            if (seatId) {
+              const seat = officeState.seats.get(seatId)
+              if (seat) {
+                if (selectedCh.seatId === seatId) {
+                  officeState.sendToSeat(officeState.selectedAgentId)
+                  officeState.selectedAgentId = null
+                  officeState.cameraFollowId = null
+                  return
+                } else if (!seat.assigned) {
+                  officeState.reassignSeat(officeState.selectedAgentId, seatId)
+                  officeState.selectedAgentId = null
+                  officeState.cameraFollowId = null
+                  const seats: Record<number, { palette: number; seatId: string | null }> = {}
+                  for (const ch of officeState.characters.values()) {
+                    if (ch.isSubagent) continue
+                    seats[ch.id] = { palette: ch.palette, seatId: ch.seatId }
+                  }
+                  vscode.postMessage({ type: 'saveAgentSeats', seats })
+                  return
+                }
+              }
+            }
+          }
+        }
+        officeState.selectedAgentId = null
+        officeState.cameraFollowId = null
+      }
+    },
+    [isEditMode, officeState, screenToWorld, screenToTile, onObjectClick, interactiveObjAt, onClick],
+  )
+
+  // Keep handler refs current every render so native listeners always call the latest version
+  useEffect(() => {
+    touchMoveHandlerRef.current = handleTouchMove
+    touchEndHandlerRef.current = handleTouchEnd
+  })
+
+  // Mount non-passive native touch listeners once (React synthetic onTouch* are passive in React 19,
+  // so e.preventDefault() wouldn't work — native + { passive: false } is required to stop iOS scroll)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const opts = { passive: false } as AddEventListenerOptions
+    const onStart = (e: TouchEvent) => {
+      unlockAudio()
+      if (e.touches.length === 2) {
+        const dx = e.touches[1].clientX - e.touches[0].clientX
+        const dy = e.touches[1].clientY - e.touches[0].clientY
+        touchStateRef.current = {
+          x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+          y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+          panX: panRef.current.x,
+          panY: panRef.current.y,
+          moved: false,
+          pinchDist: Math.hypot(dx, dy),
+        }
+      } else if (e.touches.length === 1) {
+        const t = e.touches[0]
+        touchStateRef.current = {
+          x: t.clientX, y: t.clientY,
+          panX: panRef.current.x, panY: panRef.current.y,
+          moved: false, pinchDist: null,
+        }
+      }
+      e.preventDefault()
+    }
+    const onMove = (e: TouchEvent) => touchMoveHandlerRef.current?.(e)
+    const onEnd = (e: TouchEvent) => touchEndHandlerRef.current?.(e)
+    canvas.addEventListener('touchstart', onStart, opts)
+    canvas.addEventListener('touchmove', onMove, opts)
+    canvas.addEventListener('touchend', onEnd, opts)
+    return () => {
+      canvas.removeEventListener('touchstart', onStart, opts)
+      canvas.removeEventListener('touchmove', onMove, opts)
+      canvas.removeEventListener('touchend', onEnd, opts)
+    }
+  }, [panRef]) // panRef object is stable — runs once after mount
+
   // Wheel: Ctrl+wheel to zoom, plain wheel/trackpad to pan
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
@@ -759,6 +927,7 @@ export function OfficeCanvas({ officeState, onClick, onObjectClick, onAgentDrop,
         position: 'relative',
         overflow: 'hidden',
         background: '#1E1E2E',
+        touchAction: 'none',  // let our native handlers own all touch events
       }}
     >
       <canvas
@@ -771,7 +940,7 @@ export function OfficeCanvas({ officeState, onClick, onObjectClick, onAgentDrop,
         onMouseLeave={handleMouseLeave}
         onWheel={handleWheel}
         onContextMenu={handleContextMenu}
-        style={{ display: 'block' }}
+        style={{ display: 'block', touchAction: 'none', userSelect: 'none' }}
       />
     </div>
   )

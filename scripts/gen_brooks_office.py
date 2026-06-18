@@ -114,7 +114,7 @@ FOOT = {'desk': (2, 2), 'chair': (1, 1), 'plant': (1, 1), 'bookshelf': (1, 2),
         'beaker': (1, 1), 'gear': (1, 1), 'poster_mountjoy': (3, 1), 'poster_srv': (2, 1),
         'cactus': (1, 1), 'redbutton': (1, 1), 'recliner': (1, 1), 'couch': (2, 1),
         'poster_bears': (2, 1), 'boardroom_table': (3, 3), 'headchair': (1, 1)}
-for _k in ('vector', 'otto', 'sterling', 'iris', 'atlas', 'improver', 'cadence', 'brooks'):
+for _k in ('taleb', 'dalio', 'buffett', 'musk', 'yunus', 'karpathy', 'grove', 'fkj', 'brooks'):
     FOOT['nameplate_' + _k] = (2, 1)   # baked per-agent plaques (name in the sprite)
 def fits(t, c, r):
     w, h = FOOT[t]
@@ -133,19 +133,19 @@ def place_wall(t, c, r, oid=None):
     furniture.append({"uid": oid or uid(), "type": t, "col": c, "row": r}); return True
 
 seats = 0
-ACCENT = {"vector": "#f97316", "otto": "#818cf8", "sterling": "#34d399",
-          "iris": "#ec4899", "cadence": "#c084fc", "atlas": "#5eead4", "improver": "#fbbf24"}
+ACCENT = {"taleb": "#f97316", "dalio": "#818cf8", "buffett": "#34d399",
+          "musk": "#ec4899", "yunus": "#fbbf24", "fkj": "#a78bfa", "karpathy": "#5eead4", "grove": "#f59e0b"}
 agent_plates = []   # (name, deskCol, accent) → nameplate labels added later
 
 # Row 10 = the exec desks (one per agent), each clickable → that agent's profile
-ROW10 = [(2, "vector", "VECTOR"), (6, "otto", "OTTO"), (10, "sterling", "STERLING"),
-         (14, "iris", "IRIS"), (18, "atlas", "ATLAS")]
+ROW10 = [(2, "taleb", "TALEB"), (6, "dalio", "DALIO"), (10, "buffett", "BUFFETT"),
+         (14, "musk", "MUSK"), (18, "karpathy", "KARPATHY")]
 for (c, key, nm) in ROW10:
     place('desk', c, 10, 'obj:agent_' + key)
     place('nameplate_' + key, c, 10)               # plaque at BACK/top — seated head won't block it
     place('pc', c, 11)                             # computer at FRONT, right in front of their hands
     if place('chair', c, 12): seats += 1
-place('desk', 21, 10); place('pc', 21, 10); place('chair', 21, 12); seats += 1  # spare
+place('desk', 21, 10, 'obj:agent_yunus'); place('nameplate_yunus', 21, 10); place('pc', 21, 11); place('chair', 21, 12); seats += 1
 # Bottom desks — moved UP to row 16 (chair at 18) so there's clear room to sit behind
 for c in (2, 6, 10, 14, 18, 21):
     place('desk', c, 16); place('pc', c, 17)      # computer at the front edge
@@ -157,8 +157,8 @@ place('whiteboard', 7, 3, 'obj:projects')   # 📂 Projects → the native repor
 place('cooler', 9, 3, 'obj:voice')
 place('bookshelf', 1, 1); place('bookshelf', 2, 1); place('plant', 10, 1); place('plant', 1, 7)
 
-# IMPROVER room: the Improver's desk (centered) + decor
-place('desk', 16, 3, 'obj:agent_improver'); place('nameplate_improver', 16, 3); place('pc', 16, 4); place('chair', 16, 5)
+# GROVE room: the Operator's desk (centered) + decor
+place('desk', 16, 3, 'obj:agent_grove'); place('nameplate_grove', 16, 3); place('pc', 16, 4); place('chair', 16, 5)
 place('bookshelf', 13, 6); place('lamp', 21, 6)
 # Mad-scientist lab: Brooks's cacti + beakers + gears (improvement signals, not corny)
 place('cactus', 13, 1); place('cactus', 21, 1)
@@ -168,10 +168,10 @@ place('gear', 22, 6); place('gear', 20, 2)
 # STUDIO room: a real music studio — setlist board (→ gigs) + guitars, bass, amp, music poster
 place('whiteboard', 29, 3, 'obj:studio')
 place('guitar', 27, 5); place('guitar', 33, 5)  # guitars + bass
-place('amp', 31, 6); place('amp', 25, 1)
+place('amp', 31, 6); place('amp', 25, 1, 'obj:adstudio')  # top-left speaker → 🎵 Ad Studio (Marketing Studio)
 place('poster_music', 33, 1, 'obj:music')   # 🎵 click → music site
-# Cadence (Lead Musician) works in the Studio
-place('desk', 24, 3, 'obj:agent_cadence'); place('nameplate_cadence', 24, 3); place('pc', 24, 4); place('chair', 24, 5)
+# FKJ (Music Director) works in the Studio
+place('desk', 24, 3, 'obj:agent_fkj'); place('nameplate_fkj', 24, 3); place('pc', 24, 4); place('chair', 24, 5)
 
 # CEO office (cols 27-34, rows 9-12). Clean layout: work desk flush to the RIGHT
 # wall; a TV lounge on the LEFT where Brooks kicks back (chair under the TV); his

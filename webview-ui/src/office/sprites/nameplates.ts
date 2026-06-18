@@ -1,24 +1,21 @@
-/**
- * Per-agent desk nameplates — name baked in a compact 3x5 font, centered on a
- * brass plaque (2x1). No overflow, no floating text. Generated.
- */
+// GENERATED nameplates — paste into nameplates.ts
 import type { SpriteData } from '../types.js'
 
 function P(legend: Record<string,string>, rows: string[]): SpriteData {
   return rows.map((r) => Array.from(r, (ch) => (ch === '.' ? '' : legend[ch] ?? '')))
 }
 
-export const NP_VECTOR_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_DALIO_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  '.DbbEbEbEEEbbEEbEEEbbEbbEEbbbbD.',
-  '.DbbEbEbEbbbEbbbbEbbEbEbEbEbbbD.',
-  '.DbbEbEbEEbbEbbbbEbbEbEbEEbbbbD.',
-  '.DbbbEbbEbbbEbbbbEbbEbEbEbEbbbD.',
-  '.DbbbEbbEEEbbEEbbEbbbEbbEbEbbbD.',
+  '.DbbbbEEbbbEbbEbbbEEEbbEbbbbbbD.',
+  '.DbbbbEbEbEbEbEbbbbEbbEbEbbbbbD.',
+  '.DbbbbEbEbEEEbEbbbbEbbEbEbbbbbD.',
+  '.DbbbbEbEbEbEbEbbbbEbbEbEbbbbbD.',
+  '.DbbbbEEbbEbEbEEEbEEEbbEbbbbbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -27,17 +24,17 @@ export const NP_VECTOR_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '
   '................................',
 ])
 
-export const NP_OTTO_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_BUFFETT_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  '.DbbbbbbbEbbEEEbEEEbbEbbbbbbbbD.',
-  '.DbbbbbbEbEbbEbbbEbbEbEbbbbbbbD.',
-  '.DbbbbbbEbEbbEbbbEbbEbEbbbbbbbD.',
-  '.DbbbbbbEbEbbEbbbEbbEbEbbbbbbbD.',
-  '.DbbbbbbbEbbbEbbbEbbbEbbbbbbbbD.',
+  '.DEEbbEbEbEEEbEEEbEEEbEEEbEEEbD.',
+  '.DEbEbEbEbEbbbEbbbEbbbbEbbbEbbD.',
+  '.DEEbbEbEbEEbbEEbbEEbbbEbbbEbbD.',
+  '.DEbEbEbEbEbbbEbbbEbbbbEbbbEbbD.',
+  '.DEEbbbEbbEbbbEbbbEEEbbEbbbEbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -46,17 +43,17 @@ export const NP_OTTO_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c
   '................................',
 ])
 
-export const NP_STERLING_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_TALEB_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  '.EEbEEEbEEEbEEbbEbbbEEEbEbEbbEE.',
-  'EDbbbEbbEbbbEbEbEbbbbEbbEEEbEbD.',
-  '.EbbbEbbEEbbEEbbEbbbbEbbEEEbEbE.',
-  '.DEbbEbbEbbbEbEbEbbbbEbbEEEbEbE.',
-  'EEbbbEbbEEEbEbEbEEEbEEEbEbEbbEE.',
+  '.DbbbbEEEbbEbbEbbbEEEbEEbbbbbbD.',
+  '.DbbbbbEbbEbEbEbbbEbbbEbEbbbbbD.',
+  '.DbbbbbEbbEEEbEbbbEEbbEEbbbbbbD.',
+  '.DbbbbbEbbEbEbEbbbEbbbEbEbbbbbD.',
+  '.DbbbbbEbbEbEbEEEbEEEbEEbbbbbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -65,17 +62,17 @@ export const NP_STERLING_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b:
   '................................',
 ])
 
-export const NP_IRIS_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_MUSK_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  '.DbbbbbbEEEbEEbbEEEbbEEbbbbbbbD.',
-  '.DbbbbbbbEbbEbEbbEbbEbbbbbbbbbD.',
-  '.DbbbbbbbEbbEEbbbEbbbEbbbbbbbbD.',
-  '.DbbbbbbbEbbEbEbbEbbbbEbbbbbbbD.',
-  '.DbbbbbbEEEbEbEbEEEbEEbbbbbbbbD.',
+  '.DbbbbbbEbEbEbEbbEEbEbEbbbbbbbD.',
+  '.DbbbbbbEEEbEbEbEbbbEEbbbbbbbbD.',
+  '.DbbbbbbEbEbEbEbbEbbEbbbbbbbbbD.',
+  '.DbbbbbbEbEbEbEbbbEbEEbbbbbbbbD.',
+  '.DbbbbbbEbEbbEbbEEbbEbEbbbbbbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -84,17 +81,17 @@ export const NP_IRIS_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c
   '................................',
 ])
 
-export const NP_ATLAS_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_KARPATH_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  '.DbbbbbEbbEEEbEbbbbEbbbEEbbbbbD.',
-  '.DbbbbEbEbbEbbEbbbEbEbEbbbbbbbD.',
-  '.DbbbbEEEbbEbbEbbbEEEbbEbbbbbbD.',
-  '.DbbbbEbEbbEbbEbbbEbEbbbEbbbbbD.',
-  '.DbbbbEbEbbEbbEEEbEbEbEEbbbbbbD.',
+  '.DEbEbbEbbEEbbEEbbbEbbEEEbEbEbD.',
+  '.DEEbbEbEbEbEbEbEbEbEbbEbbEbEbD.',
+  '.DEbbbEEEbEEbbEEbbEEEbbEbbEEEbD.',
+  '.DEEbbEbEbEbEbEbbbEbEbbEbbEbEbD.',
+  '.DEbEbEbEbEbEbEbbbEbEbbEbbEbEbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -103,17 +100,17 @@ export const NP_ATLAS_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#
   '................................',
 ])
 
-export const NP_IMPROVER_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_GROVE_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  'EEEbEbEbEEbbEEbbbEbbEbEbEEEbEED.',
-  '.EbbEEEbEbEbEbEbEbEbEbEbEbbbEbE.',
-  '.EbbEEEbEEbbEEbbEbEbEbEbEEbbEED.',
-  '.EbbEbEbEbbbEbEbEbEbbEbbEbbbEbE.',
-  'EEEbEbEbEbbbEbEbbEbbbEbbEEEbEbE.',
+  '.DbbbbbEEbEEbbbEbbEbEbEEEbbbbbD.',
+  '.DbbbbEbbbEbEbEbEbEbEbEbbbbbbbD.',
+  '.DbbbbEbEbEEbbEbEbEbEbEEbbbbbbD.',
+  '.DbbbbEbEbEbEbEbEbbEbbEbbbbbbbD.',
+  '.DbbbbbEEbEbEbbEbbbEbbEEEbbbbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -122,17 +119,17 @@ export const NP_IMPROVER_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b:
   '................................',
 ])
 
-export const NP_CADENCE_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
+export const NP_FKJ_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '#c9a24b', s: '#9c7a2f', E: '#2a1d08' }, [
   '................................',
   '................................',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
-  '.DbEEbbEbbEEbbEEEbEbEbbEEbEEEbD.',
-  '.DEbbbEbEbEbEbEbbbEEEbEbbbEbbbD.',
-  '.DEbbbEEEbEbEbEEbbEEEbEbbbEEbbD.',
-  '.DEbbbEbEbEbEbEbbbEEEbEbbbEbbbD.',
-  '.DbEEbEbEbEEbbEEEbEbEbbEEbEEEbD.',
+  '.DbbbbbbbbEEEbEbEbbEEbbbbbbbbbD.',
+  '.DbbbbbbbbEbbbEEbbbbEbbbbbbbbbD.',
+  '.DbbbbbbbbEEbbEbbbbbEbbbbbbbbbD.',
+  '.DbbbbbbbbEbbbEEbbEbEbbbbbbbbbD.',
+  '.DbbbbbbbbEbbbEbEbbEbbbbbbbbbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
   '....DD....................DD....',
@@ -148,9 +145,9 @@ export const NP_BROOKS_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '
   '.DBBBBBBBBBBBBBBBBBBBBBBBBBBBBD.',
   '.DbbbbbbbbbbbbbbbbbbbbbbbbbbbbD.',
   '.DbbEEbbEEbbbEbbbEbbEbEbbEEbbbD.',
-  '.DbbEbEbEbEbEbEbEbEbEbEbEbbbbbD.',
-  '.DbbEEbbEEbbEbEbEbEbEEbbbEbbbbD.',
-  '.DbbEbEbEbEbEbEbEbEbEbEbbbEbbbD.',
+  '.DbbEbEbEbEbEbEbEbEbEEbbEbbbbbD.',
+  '.DbbEEbbEEbbEbEbEbEbEbbbbEbbbbD.',
+  '.DbbEbEbEbEbEbEbEbEbEEbbbbEbbbD.',
   '.DbbEEbbEbEbbEbbbEbbEbEbEEbbbbD.',
   '.DssssssssssssssssssssssssssssD.',
   '.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDD.',
@@ -161,12 +158,12 @@ export const NP_BROOKS_SPRITE: SpriteData = P({ D: '#3a2c18', B: '#e9cf86', b: '
 ])
 
 export const NAMEPLATES = [
-  { key: 'nameplate_vector', sprite: NP_VECTOR_SPRITE },
-  { key: 'nameplate_otto', sprite: NP_OTTO_SPRITE },
-  { key: 'nameplate_sterling', sprite: NP_STERLING_SPRITE },
-  { key: 'nameplate_iris', sprite: NP_IRIS_SPRITE },
-  { key: 'nameplate_atlas', sprite: NP_ATLAS_SPRITE },
-  { key: 'nameplate_improver', sprite: NP_IMPROVER_SPRITE },
-  { key: 'nameplate_cadence', sprite: NP_CADENCE_SPRITE },
+  { key: 'nameplate_dalio', sprite: NP_DALIO_SPRITE },
+  { key: 'nameplate_buffett', sprite: NP_BUFFETT_SPRITE },
+  { key: 'nameplate_taleb', sprite: NP_TALEB_SPRITE },
+  { key: 'nameplate_musk', sprite: NP_MUSK_SPRITE },
+  { key: 'nameplate_karpathy', sprite: NP_KARPATH_SPRITE },
+  { key: 'nameplate_grove', sprite: NP_GROVE_SPRITE },
+  { key: 'nameplate_fkj', sprite: NP_FKJ_SPRITE },
   { key: 'nameplate_brooks', sprite: NP_BROOKS_SPRITE },
 ]

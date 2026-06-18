@@ -1,7 +1,8 @@
 // WebSocket API — replaces VS Code postMessage bridge
+const _wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
 const WS_URL = import.meta.env.DEV
   ? "ws://localhost:3456"
-  : `ws://${window.location.host}`;
+  : `${_wsProto}//${window.location.host}`;
 
 let ws: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
