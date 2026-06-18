@@ -28,7 +28,7 @@ function Face({ sprite, size, active, ring }: { sprite: number; size: number; ac
   return (
     <div style={{
       width: 16 * S, height: 17 * S,
-      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=4)`,
+      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=5)`,
       backgroundRepeat: 'no-repeat', backgroundSize: `${112 * S}px ${96 * S}px`,
       backgroundPosition: '0px 0px', imageRendering: 'pixelated',
       borderRadius: 9, border: `3px solid ${ring || (active ? '#f5d142' : 'rgba(0,0,0,.4)')}`,
@@ -90,15 +90,15 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
     setBusy(false)
   }, [agenda, present])
 
-  // Predict who speaks next (mirrors the /api/meeting flow: Otto → take → Improver-on-that-take → next take).
+  // Predict who speaks next (mirrors the /api/meeting flow: Dalio facilitates → takes → Grove sharpens → next take).
   const predictNext = useCallback(() => {
     const h = histRef.current
-    if (h.length === 0 && present.includes('otto')) return 'otto'
-    const takers = present.filter((k) => k !== 'otto' && k !== 'improver' && k !== 'brooks')
+    if (h.length === 0 && present.includes('dalio')) return 'dalio'
+    const takers = present.filter((k) => k !== 'dalio' && k !== 'grove' && k !== 'brooks')
     const takes = h.filter((x) => x.kind === 'take')
     const improves = h.filter((x) => x.kind === 'bullets' || x.kind === 'pass')
     const last = h[h.length - 1]
-    if (present.includes('improver') && last && last.kind === 'take' && improves.length < takes.length) return 'improver'
+    if (present.includes('grove') && last && last.kind === 'take' && improves.length < takes.length) return 'grove'
     const taken = takes.map((x) => x.speaker)
     const pending = takers.filter((k) => !taken.includes(k))
     if (pending.length) return pending[0]
@@ -166,7 +166,7 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
   const begin = (m: 'floor' | 'steer') => { setMode(m); setStarted(true); if (m === 'floor') setRunning(true); else { setNextUp(predictNext()); step() } }
   const useTasks = async () => {
     try {
-      const d = await (await fetch('/api/agent_tasks?persona=vector')).json()
+      const d = await (await fetch('/api/agent_tasks?persona=dalio')).json()
       const titles = (d.cards || []).slice(0, 6).map((c: { title: string }) => c.title).join('; ')
       if (titles) setAgenda('Our open tasks: ' + titles)
     } catch { /* ignore */ }
@@ -175,14 +175,14 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
     const t = input.trim(); if (!t) return
     setInput(''); setRunning(false)
     // One wire-message per selected agent (each gets a turn to respond); none selected → the room/Otto.
-    const fallback = present.includes('otto') ? 'otto' : present.filter((k) => k !== 'brooks')[0] || null
+    const fallback = present.includes('dalio') ? 'dalio' : present.filter((k) => k !== 'brooks')[0] || null
     const items = targets.length ? targets.map((k) => ({ wire: `${META[k].name}, ${t}`, key: k })) : [{ wire: t, key: fallback }]
     setHistory((h) => [...h, { speaker: 'brooks', name: 'You', role: targets.length ? `→ ${targets.map((k) => META[k].name).join(', ')}` : 'CEO', text: t, kind: 'ceo', to: targets.length ? [...targets] : undefined }])
     setTargets([])
     queueRef.current.push(...items)
     if (!busy) { const m = queueRef.current.shift(); if (m) { setNextUp(m.key); step({ userMessage: m.wire }) } }
   }
-  const clickBullet = (b: string) => { if (busy) return; setRunning(false); setDone(false); setNextUp(present.filter((k) => k !== 'improver' && k !== 'brooks')[0] || null); step({ bullet: b }) }
+  const clickBullet = (b: string) => { if (busy) return; setRunning(false); setDone(false); setNextUp(present.filter((k) => k !== 'grove' && k !== 'brooks')[0] || null); step({ bullet: b }) }
 
   // Leave the room: the team keeps meeting on their own, finishes, then walks back to their desks.
   // (App walks the CEO back to his couch and shows the office; the agents stay seated here.)
@@ -305,8 +305,8 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
               <div key={k} onClick={() => started && setTargets((ts) => ts.includes(k) ? ts.filter((x) => x !== k) : [...ts, k])} title={started ? `Direct your next message at ${a.name} (click more to add)` : undefined}
                 style={{ position: 'absolute', left: `${left}%`, top: `${top}%`, transform: 'translate(-50%,-50%)', zIndex: targeted ? 55 : 30 - rank, textAlign: 'center', cursor: started ? 'pointer' : 'default' }}>
                 {/* spotlight behind active speaker (amber, or orange when the Improver butts in) */}
-                {active && <div style={{ position: 'absolute', left: '50%', top: '36%', transform: 'translate(-50%,-50%)', width: 175 * scale, height: 175 * scale, borderRadius: '50%', background: `radial-gradient(circle, ${k === 'improver' ? 'rgba(245,158,11,.34)' : 'rgba(245,209,66,.32)'}, transparent 68%)`, animation: 'glowPulse 2.2s ease-in-out infinite', pointerEvents: 'none' }} />}
-                {active && lastTurn && lastTurn.kind !== 'pass' && lastTurn.text && <Bubble side={side} text={lastTurn.text} accent={k === 'improver' ? '#f59e0b' : '#f5d142'} label={k === 'improver' ? '💡 IMPROVER · sharpening this idea' : undefined} />}
+                {active && <div style={{ position: 'absolute', left: '50%', top: '36%', transform: 'translate(-50%,-50%)', width: 175 * scale, height: 175 * scale, borderRadius: '50%', background: `radial-gradient(circle, ${k === 'grove' ? 'rgba(245,158,11,.34)' : 'rgba(245,209,66,.32)'}, transparent 68%)`, animation: 'glowPulse 2.2s ease-in-out infinite', pointerEvents: 'none' }} />}
+                {active && lastTurn && lastTurn.kind !== 'pass' && lastTurn.text && <Bubble side={side} text={lastTurn.text} accent={k === 'grove' ? '#f59e0b' : '#f5d142'} label={k === 'grove' ? '💡 GROVE · operationalizing this' : undefined} />}
                 {targeted && <div style={{ position: 'absolute', top: -15, left: '50%', transform: 'translateX(-50%)', background: '#3b82f6', color: '#fff', fontSize: 10, fontWeight: 800, padding: '2px 8px', borderRadius: 10, whiteSpace: 'nowrap', zIndex: 70 }}>talking to ▾</div>}
                 <div style={{ transform: active ? 'scale(1.13)' : 'none', transition: 'transform .28s ease-out' }}>
                   <div style={{ animation: active ? 'bob 2.6s ease-in-out infinite' : 'none' }}>
@@ -347,14 +347,14 @@ export function MeetingRoom({ attendees, onClose, minimized, onLeave, onRejoin }
 
         {/* ===== Minutes ===== */}
         <aside style={{ width: 380, flexShrink: 0, background: '#faf8f2', borderLeft: '1px solid #000', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '10px 14px', borderBottom: '1px solid #ddd8c8', background: '#eceadd', fontWeight: 800, color: '#3a3526', fontSize: 13, letterSpacing: .4 }}>📝 MINUTES <span style={{ fontWeight: 500, color: '#8a8268' }}>· kept by Otto</span></div>
+          <div style={{ padding: '10px 14px', borderBottom: '1px solid #ddd8c8', background: '#eceadd', fontWeight: 800, color: '#3a3526', fontSize: 13, letterSpacing: .4 }}>📝 MINUTES <span style={{ fontWeight: 500, color: '#8a8268' }}>· kept by Dalio</span></div>
           <div ref={logRef} style={{ flex: 1, overflowY: 'auto', padding: '14px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             {history.length === 0 && <div style={{ color: '#9a927a', fontSize: 13, fontStyle: 'italic' }}>Minutes will appear here as the meeting unfolds…</div>}
             {history.map((t, i) => {
               if (t.kind === 'pass' || !t.text) return null   // Improver had nothing useful — stays quiet
               const sprite = META[t.speaker]?.sprite
               const isYou = t.speaker === 'brooks'
-              const nameColor = isYou ? '#1f4d8a' : t.speaker === 'improver' ? '#a05a00' : '#3a3526'
+              const nameColor = isYou ? '#1f4d8a' : t.speaker === 'grove' ? '#a05a00' : '#3a3526'
               return (
                 <div key={i} style={{ animation: i === history.length - 1 ? 'rowIn .3s ease-out' : 'none' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 }}>

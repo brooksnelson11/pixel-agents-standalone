@@ -9,13 +9,13 @@ export interface RosterAgent { key: string; name: string; title: string; sprite:
 
 // Mirrors agents.json (name / role / sprite). Keep in sync if the roster changes.
 export const MEETING_ROSTER: RosterAgent[] = [
-  { key: 'vector',   name: 'Vector',       title: 'CTO',                sprite: 0 },
-  { key: 'otto',     name: 'Otto',         title: 'COO',                sprite: 1 },
-  { key: 'sterling', name: 'Sterling',     title: 'CFO',                sprite: 2 },
-  { key: 'iris',     name: 'Iris',         title: 'CPO',                sprite: 3 },
-  { key: 'atlas',    name: 'Atlas',        title: 'Chief Research Off.', sprite: 5 },
-  { key: 'cadence',  name: 'Cadence',      title: 'Lead Musician',      sprite: 4 },
-  { key: 'improver', name: 'The Improver', title: 'Self-Improvement',   sprite: 7 },
+  { key: 'dalio',    name: 'Dalio',    title: 'Referee / Council Chair', sprite: 1 },
+  { key: 'buffett',  name: 'Buffett',  title: 'Capital & Risk-First',    sprite: 2 },
+  { key: 'taleb',    name: 'Taleb',    title: 'Tail-Risk Adversary',     sprite: 0 },
+  { key: 'musk',     name: 'Musk',     title: 'Bold Builder',            sprite: 3 },
+  { key: 'karpathy', name: 'Karpathy', title: 'Empirical Maker',         sprite: 5 },
+  { key: 'grove',    name: 'Grove',    title: 'Operator',                sprite: 7 },
+  { key: 'yunus',    name: 'Yunus',    title: 'Humanitarian',            sprite: 4 },
 ]
 
 function Bitmoji({ sprite }: { sprite: number }) {
@@ -24,7 +24,7 @@ function Bitmoji({ sprite }: { sprite: number }) {
   return (
     <div style={{
       width: 16 * S, height: 17 * S, margin: '0 auto 8px',
-      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=4)`,
+      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=5)`,
       backgroundRepeat: 'no-repeat',
       backgroundSize: `${112 * S}px ${96 * S}px`,
       backgroundPosition: '0px 0px',

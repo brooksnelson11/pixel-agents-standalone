@@ -42,7 +42,7 @@ function AgentFace({ sprite, size, accent, onClick, title }: { sprite: number; s
       onClick={onClick}
       style={{
         width: 16 * S, height: 17 * S, flex: '0 0 auto',
-        backgroundImage: `url(/assets/characters/char_${sprite}.png?v=4)`,
+        backgroundImage: `url(/assets/characters/char_${sprite}.png?v=5)`,
         backgroundRepeat: 'no-repeat', backgroundSize: `${112 * S}px ${96 * S}px`,
         backgroundPosition: '0px 0px', imageRendering: 'pixelated',
         borderRadius: 8, border: `2px solid ${accent}`,
