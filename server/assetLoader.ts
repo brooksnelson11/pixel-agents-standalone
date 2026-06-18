@@ -19,7 +19,7 @@ const CHARACTER_DIRECTIONS = ["down", "up", "right"] as const;
 const CHAR_FRAME_W = 16;
 const CHAR_FRAME_H = 32;
 const CHAR_FRAMES_PER_ROW = 7;
-const CHAR_COUNT = 8;  // 0-5 base, 6 = CEO (Brooks) bitmoji, 7 = Improver (mad scientist)
+const CHAR_COUNT = 9;  // 0=Taleb,1=Dalio,2=Buffett,3=Musk,4=Yunus,5=Karpathy,6=Brooks,7=Grove,8=FKJ
 
 export interface CharacterDirectionSprites {
   down: string[][][];

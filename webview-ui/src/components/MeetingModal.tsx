@@ -24,7 +24,7 @@ function Bitmoji({ sprite }: { sprite: number }) {
   return (
     <div style={{
       width: 16 * S, height: 17 * S, margin: '0 auto 8px',
-      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=5)`,
+      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=6)`,
       backgroundRepeat: 'no-repeat',
       backgroundSize: `${112 * S}px ${96 * S}px`,
       backgroundPosition: '0px 0px',

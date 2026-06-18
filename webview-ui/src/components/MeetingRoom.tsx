@@ -28,7 +28,7 @@ function Face({ sprite, size, active, ring }: { sprite: number; size: number; ac
   return (
     <div style={{
       width: 16 * S, height: 17 * S,
-      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=5)`,
+      backgroundImage: `url(/assets/characters/char_${sprite}.png?v=6)`,
       backgroundRepeat: 'no-repeat', backgroundSize: `${112 * S}px ${96 * S}px`,
       backgroundPosition: '0px 0px', imageRendering: 'pixelated',
       borderRadius: 9, border: `3px solid ${ring || (active ? '#f5d142' : 'rgba(0,0,0,.4)')}`,
